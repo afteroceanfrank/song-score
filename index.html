@@ -65,7 +65,8 @@ li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; b
 #suggest { position: absolute; top: calc(100% + var(--s1)); left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: var(--s1); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
 .option { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s1) var(--s2); border-radius: var(--r-s); cursor: pointer; }
 .option:hover, .option[aria-selected="true"] { background: var(--surface); }
-#related { margin-top: var(--s6); }
+#related, #extra { margin-top: var(--s6); }
+.wide { width: 100%; margin-top: var(--s3); background: var(--surface); color: var(--text); }
 h2 { font-size: var(--fs-l); font-weight: 700; margin: 0 0 var(--s2); }
 #chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s2); }
 .chip { display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s2); background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--fs-m); text-align: left; }
@@ -92,6 +93,12 @@ footer p { margin: 0 0 var(--s1); }
     <button id="retry" type="button" hidden>다시 시도</button>
     <div id="artist" hidden></div>
     <ul id="list"></ul>
+    <button id="more" class="wide" type="button" hidden>더 보기</button>
+    <section id="extra" hidden>
+      <h2 id="extraTitle"></h2>
+      <ul id="extraList"></ul>
+      <button id="extraMore" class="wide" type="button" hidden>더 보기</button>
+    </section>
     <section id="related" hidden>
       <h2>연관 검색어</h2>
       <div id="chips"></div>
@@ -108,9 +115,9 @@ footer p { margin: 0 0 var(--s1); }
 const LB = 'https://api.listenbrainz.org/1/';
 const MAX_PLAYS = 4e6;    // 이 재생 수에서 10점. 로그 비율로 계산한다.
 const MIN_PLAYS = 20;     // 이보다 적게 재생된 곡은 숨긴다.
-const MIN_SHARE = 0.01;   // 1위 곡 재생 수의 1%가 안 되는 곡도 숨긴다.
-const MAX_ROWS = 20;
-const CACHE_KEY = 'song-score-v3', CACHE_MS = 864e5;
+const MIN_SHARE = 0.003;  // 제목 검색에서는 1위 곡 재생 수의 0.3%가 안 되는 곡도 숨긴다.
+const MAX_ROWS = 150, PAGE = 30; // 최대 곡 수, 한 번에 보여줄 곡 수
+const CACHE_KEY = 'song-score-v4', CACHE_MS = 864e5;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -119,6 +126,10 @@ const words = s => s.toLowerCase().replace(/[‘’]/g, "'").split(/[^\p{L}\p{N}
 const norm = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const bare = s => norm(s.replace(/\s*[([].*?[)\]]/g, '')) || norm(s);
 const scoreOf = n => Math.min(10, Math.max(0.1, Math.log10(n + 1) / Math.log10(MAX_PLAYS) * 10));
+
+// 가수 표기를 한 명씩 나눠 비교한다. ("I"가 "SUPER JUNIOR"에 들어 있다고 보지 않게)
+const artistParts = s => s.split(/\s+(?:feat|ft|with)\b\.?|\s*[,&;()]\s*| x /i).map(norm).filter(Boolean);
+const sameArtist = (credit, name) => norm(credit) === norm(name) || artistParts(credit).includes(norm(name));
 
 // 영어는 단어 단위, 한글 등은 부분 일치
 function hasWord(text, w) {
@@ -152,7 +163,7 @@ function jsonp(url, ms) {
   });
 }
 // media=music을 붙이면 아이폰에서는 결과 대신 애플뮤직 앱 주소(musics://)로 돌려보내므로 넣지 않는다.
-const itunesOnce = q => jsonp(`https://itunes.apple.com/search?country=US&entity=song&limit=25&term=${enc(q)}`, 6000).then(d => d.results || []);
+const itunesOnce = q => jsonp(`https://itunes.apple.com/search?country=US&entity=song&limit=50&term=${enc(q)}`, 6000).then(d => d.results || []);
 
 const itunesKept = new Map(); // 입력 중에 받은 결과를 검색할 때 다시 쓴다.
 const itunes = q => {
@@ -191,9 +202,9 @@ async function titleSongs(q, terms, itP) {
     const fits = bare(t.trackName) === top || terms.every(w => hasWord(t.trackName + ' ' + t.artistName, w));
     if (fits && !seen.has(key)) { seen.add(key); wanted.push(t); }
   }
-  const same = s => wanted.some(t => bare(t.trackName) === bare(s.title) && norm(s.artist).includes(norm(t.artistName)));
+  const same = s => wanted.some(t => bare(t.trackName) === bare(s.title) && sameArtist(s.artist, t.artistName));
   const found = await Promise.allSettled([direct,
-    ...wanted.slice(0, 8).map(t => lbSearch(noParen(t.trackName) + ' ' + t.artistName))]);
+    ...wanted.slice(0, 12).map(t => lbSearch(noParen(t.trackName) + ' ' + t.artistName))]);
   if (found.every(f => f.status === 'rejected')) throw found[0].reason;
   const byId = new Map(found.flatMap(f => f.value || [])
     .filter(s => same(s) || terms.every(w => hasWord(s.title + ' ' + s.artist, w))).map(s => [s.id, s]));
@@ -207,8 +218,8 @@ const knownIds = (() => { try { return JSON.parse(localStorage.getItem(ID_KEY)) 
 // iTunes 상위 곡을 ListenBrainz에서 찾는다. 가수 번호를 알아내고, 목록에서 빠지는 1위 곡도 메운다.
 async function artistSeeds(name, it) {
   const titles = [...new Set(it.filter(t => t.artistName === name).map(t => noParen(t.trackName)).filter(Boolean))].slice(0, 8);
-  const found = await Promise.allSettled(titles.map(t => lbSearch(t + ' ' + name)));
-  const songs = found.flatMap((f, i) => (f.value || []).filter(s => bare(s.title) === bare(titles[i]) && norm(s.artist).includes(norm(name))));
+  const found = await Promise.allSettled([...titles.map(t => lbSearch(t + ' ' + name)), lbSearch(name)]);
+  const songs = found.flatMap((f, i) => (f.value || []).filter(s => titles[i] && bare(s.title) === bare(titles[i]) && sameArtist(s.artist, name)));
   // 제목이 달라도 가수가 같은 곡이면 가수 번호를 알아내는 데 쓸 수 있다.
   const own = found.flatMap(f => f.value || []).filter(s => norm(s.artist) === norm(name));
   return { ids: [...new Set([...own, ...songs].map(s => s.id))].slice(0, 10), songs: [...new Map(songs.map(s => [s.id, s])).values()] };
@@ -242,9 +253,9 @@ async function artistId(name, seedsP, q) {
 function catalog(id) {
   if (!catalogs.has(id)) {
     const part = (a, b) => getJSON(`${LB}lb-radio/artist/${id}?mode=easy&max_similar_artists=0&max_recordings_per_artist=500&pop_begin=${a}&pop_end=${b}`);
-    const p = Promise.all([part(90, 100), part(60, 90)]).then(async parts => {
+    const p = Promise.all([part(90, 100), part(50, 90)]).then(async parts => {
       const plays = new Map(parts.flatMap(d => Object.values(d).flat()).map(r => [r.recording_mbid, r.total_listen_count]));
-      const ids = [...plays].sort((a, b) => b[1] - a[1]).slice(0, 150).map(x => x[0]);
+      const ids = [...plays].sort((a, b) => b[1] - a[1]).slice(0, 250).map(x => x[0]);
       const md = await metadata(ids);
       return ids.filter(i => md[i]?.recording?.name).map(i => ({
         id: i, title: md[i].recording.name, artist: md[i].artist?.name || '',
@@ -286,8 +297,10 @@ async function artistSongs(terms, itP) {
   const all = [...seeds, ...cat];
   const main = bare(mainTrack(it).trackName);
   const asked = it.filter(t => t.artistName === name && (bare(t.trackName) === main || (rest.length && rest.every(w => hasWord(t.trackName, w)))));
-  // 이미 같은 제목으로 찾았으면 잇지 않고, 아니면 가장 가까운 한 곡만 잇는다.
-  const gaps = cat.some(s => bare(s.title) === main) ? [] : cat.map(s => ({ s, gap: Math.min(...asked.map(t => trackGap(s, t))) })).filter(x => x.gap < Infinity).sort((a, b) => a.gap - b.gap);
+  // 가장 가까운 한 곡만 잇는다. 같은 제목으로 찾은 곡이 더 유명하면 그게 맞는 곡이니 잇지 않는다.
+  const known = Math.max(0, ...all.filter(s => bare(s.title) === main).map(s => s.plays));
+  const plain = asked.filter(t => !/[([]/.test(t.trackName)), originals = plain.length ? plain : asked; // 라이브·일본어판은 빼고 원곡끼리
+  const gaps = cat.filter(s => !norm(s.title).includes(main) && s.plays > known).map(s => ({ s, gap: Math.min(...originals.map(t => trackGap(s, t))) })).filter(x => x.gap < Infinity).sort((a, b) => a.gap - b.gap);
   const linked = gaps.length ? cat.filter(s => bare(s.title) === bare(gaps[0].s.title)) : [];
   const named = own.length > 0 && own.every(w => terms.includes(w)); // 검색어에 가수 이름이 들어 있다.
   const names = [...new Set([name, ...cat.filter(s => !/feat|ft\.|&|,/i.test(s.artist)).map(s => s.artist)])].map(norm);
@@ -296,14 +309,14 @@ async function artistSongs(terms, itP) {
   const best = Math.max(0, ...hits.map(h => h.m));
   // 결과가 거의 한 가수인데 검색어가 든 제목이 없으면, 가수 이름을 검색한 것이다. (예: 프랭크 오션)
   const exact = all.some(s => bare(s.title) === norm(rest.join('')));
-  const inTitle = it.some(t => rest.some(w => hasWord(t.trackName, w)));
+  const inTitle = it.slice(0, 25).some(t => rest.some(w => hasWord(t.trackName, w)));
   if (n >= 4 && !inTitle && !exact && (rest.length === 1 || !best)) return { songs: all, only: true, all, albums, name, names, guess: true };
   const byTitle = best && rest.length - best <= 1 ? hits.filter(h => h.m === best).map(h => h.s) : [];
   return { songs: [...byTitle, ...linked], only: false, all, albums, name, names, named };
 }
 
 // 같은 곡이 여러 번 등록돼 있으면 재생 수를 더해 하나로 합치고, 거의 안 들은 곡은 빼고, 재생 수 순으로 세운다.
-function rank(songs, it, keep) {
+function rank(songs, it, keep, share = MIN_SHARE) {
   const map = new Map();
   const byId = new Map();
   for (const s of songs) {
@@ -316,9 +329,9 @@ function rank(songs, it, keep) {
     else map.set(key, { ...(s.plays > old.most ? { ...s, most: s.plays } : old), plays: old.plays + s.plays });
   }
   const all = [...map.values()].sort((a, b) => b.plays - a.plays);
-  const floor = Math.max(MIN_PLAYS, (all[0]?.plays || 0) * MIN_SHARE);
+  const floor = Math.max(MIN_PLAYS, (all[0]?.plays || 0) * share);
   return all.filter(s => s.plays >= floor || (keep && s.id === keep)).slice(0, MAX_ROWS).map(s => {
-    const t = it.find(t => bare(t.trackName) === bare(s.title) && norm(s.artist).includes(norm(t.artistName)));
+    const t = it.find(t => bare(t.trackName) === bare(s.title) && sameArtist(s.artist, t.artistName));
     return t ? { ...s, art: big(t.artworkUrl100) } : s;
   });
 }
@@ -402,20 +415,44 @@ function picture(cls, label, urlP) {
   return box;
 }
 
-function render(rows, artist) {
+function songRow(r, i, pics) {
+  const li = el('li'), info = el('div', 'info'), score = el('div', 'score'), art = picture('art', r.title, artOf(r));
+  pics.push(art.ready.then(u => { r.art = u; }));
+  info.append(el('div', 'title', r.title), el('div', 'artist', r.artist));
+  score.append(el('b', '', scoreOf(r.plays).toFixed(1)), el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
+  li.append(el('div', 'rank', i + 1), art, info, score);
+  return li;
+}
+
+// 처음 30곡만 그리고, 아래로 내리면 이어서 그린다. 사진을 한꺼번에 부르지 않기 위해서다.
+const nearEnd = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.click(); }), { rootMargin: '300px' });
+function fillList(ul, button, rows) {
+  let shown = 0;
+  const pics = [];
+  const next = () => {
+    ul.append(...rows.slice(shown, shown + PAGE).map((r, i) => songRow(r, shown + i, pics)));
+    shown += PAGE;
+    button.hidden = shown >= rows.length;
+    nearEnd.unobserve(button);
+    if (!button.hidden) nearEnd.observe(button);
+  };
+  ul.replaceChildren(); button.onclick = next; next();
+  return Promise.all(pics);
+}
+
+function render(rows, artist, extra) {
   $('artist').hidden = !artist;
   if (artist) $('artist').replaceChildren(picture('face large', artist.name, artist.photo), el('div', 'name', artist.name));
-  const pics = [];
   $('list').classList.remove('waiting');
-  $('list').replaceChildren(...rows.map((r, i) => {
-    const li = el('li'), info = el('div', 'info'), score = el('div', 'score'), art = picture('art', r.title, artOf(r));
-    pics.push(art.ready.then(u => { r.art = u; }));
-    info.append(el('div', 'title', r.title), el('div', 'artist', r.artist));
-    score.append(el('b', '', scoreOf(r.plays).toFixed(1)), el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
-    li.append(el('div', 'rank', i + 1), art, info, score);
-    return li;
-  }));
+  const pics = [fillList($('list'), $('more'), rows)];
+  pics.push(renderExtra(extra));
   return Promise.all(pics);
+}
+function renderExtra(extra) {
+  $('extra').hidden = !extra?.rows.length;
+  if (!extra?.rows.length) { $('extraList').replaceChildren(); nearEnd.unobserve($('extraMore')); return; }
+  $('extraTitle').textContent = extra.name + '의 다른 인기곡';
+  return fillList($('extraList'), $('extraMore'), extra.rows);
 }
 
 function waiting(on) {
@@ -446,7 +483,7 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   if (!terms.length) { render([]); return status('검색할 노래나 가수를 입력해 주세요.'); }
   const done = n => asked ? `'${asked}' 결과가 없어서 '${q}' 결과를 보여줘요. 인기순 ${n}곡` : `인기순 ${n}곡`;
   const hit = readCache()[key];
-  if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows, hit.artist); showRelated(hit.more); return status(done(hit.rows.length)); }
+  if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows, hit.artist, hit.extra); showRelated(hit.more); return status(done(hit.rows.length)); }
   render([]); status(`'${asked || q}' 찾는 중…`); waiting(true);
   // 실패한 iTunes 조회를 재시도 때 다시 쓰지 않도록, 실패하면 비워 두고 새로 부른다.
   let itP = null;
@@ -463,14 +500,14 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
     const top = Math.max(0, ...byArtist.songs.map(s => s.plays));
     return !titles.some(s => found(s) && s.plays >= top * MIN_SHARE);
   };
-  const isMain = s => byArtist.name && (norm(s.artist).includes(norm(byArtist.name)) || byArtist.names.includes(norm(leadOf(s.artist))));
+  const isMain = s => byArtist.name && (sameArtist(s.artist, byArtist.name) || artistParts(s.artist).some(a => byArtist.names.includes(a)));
   const dress = list => list.map(s => s.art || !isMain(s) ? s : { ...s, art: albumArt(s, byArtist.albums) });
   const pool = () => {
     if (onlyArtist()) return [...byArtist.songs, ...titles.filter(s => byArtist.names.some(n => norm(s.artist) === n))];
     const all = [...titles, ...byArtist.songs], mine = byArtist.named ? all.filter(s => isMain(s) || s === known) : [];
     return mine.length ? mine : all;
   };
-  const rows = () => dress(rank(pool(), it, known?.id));
+  const rows = () => dress(rank(pool(), it, known?.id, onlyArtist() ? 0 : MIN_SHARE));
   // 실패하면 찾은 노래를 먼저 보여주면서 두 번까지 알아서 다시 시도한다.
   const job = async (run, set) => {
     for (let i = 0; i < 3 && id === runId; i++) {
@@ -495,14 +532,29 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   const info = only ? await artistInfo(byArtist.name).catch(() => null) : null;
   if (id !== runId) return;
   const artist = only ? { name: byArtist.name, photo: info?.photo || '' } : null;
-  const pics = render(out, artist);
-  const others = byArtist.all ? dress(rank(byArtist.all, it)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
-  const more = await relatedItems(q, only, out, byArtist, others).catch(() => []);
+  const others = byArtist.all ? dress(rank(byArtist.all, it, null, 0)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
+  // 제목 검색이면 그 가수의 다른 인기곡을 아래에 이어 보여준다.
+  const mine = !only && out.length > 0 && isMain(out[0]);
+  let extra = mine ? { name: byArtist.name, rows: others } : null;
+  const pics = render(out, artist, extra);
+  if (!only && out.length && !mine) {
+    extra = await otherSongs(out).then(e => e && { name: e.name, rows: rank(e.rows, it, null, 0) }).catch(() => null);
+    if (id !== runId) return;
+    renderExtra(extra);
+  }
+  const more = await relatedItems(q, only, out, byArtist, extra ? [] : others).catch(() => []);
   if (id !== runId) return;
   const shown = showRelated(more);
   if (!out.length || failed || mbSkipped === id) return;
   await Promise.all([pics, shown]);
-  writeCache(key, { rows: out, artist, more });
+  writeCache(key, { rows: out, artist, extra, more });
+}
+
+// 1위 곡을 부른 가수의 다른 곡
+async function otherSongs(out) {
+  const a = (await metadata([out[0].id]))[out[0].id]?.artist?.artists?.[0];
+  if (!a) return null;
+  return { name: a.name, rows: (await catalog(a.artist_mbid)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) };
 }
 
 // ---- 연관 검색어 ----
@@ -518,7 +570,7 @@ async function relatedItems(q, only, out, byArtist, others) {
   const infos = await Promise.all(leads.map(n => artistInfo(n).catch(() => null)));
   const similar = infos[0] ? await similarArtists(infos[0].id).catch(() => []) : [];
   const singers = only ? [] : leads.map((n, i) => singer({ name: n, photo: infos[i]?.photo || '' }, '가수'));
-  const mine = byArtist.name && (only || norm(out[0].artist).includes(norm(byArtist.name)) || byArtist.names.includes(norm(leads[0])));
+  const mine = byArtist.name && (only || sameArtist(out[0].artist, byArtist.name) || byArtist.names.includes(norm(leads[0])));
   const songs = mine ? others.slice(0, only ? 2 : 4).map(s => songItem(s, isSolo(s, byArtist) ? byArtist.name : leadOf(s.artist))) : [];
   const near = similar.slice(0, only ? 6 : 8 - Math.min(6, singers.length + songs.length)).map(a => singer(a, '비슷한 가수'));
   const seen = new Set([norm(q)]);
