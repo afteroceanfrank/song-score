@@ -137,7 +137,8 @@ function jsonp(url, ms) {
     document.head.append(s);
   });
 }
-const itunesOnce = q => jsonp(`https://itunes.apple.com/search?country=US&media=music&entity=song&limit=25&term=${enc(q)}`, 6000).then(d => d.results || []);
+// media=music을 붙이면 아이폰에서는 결과 대신 애플뮤직 앱 주소(musics://)로 돌려보내므로 넣지 않는다.
+const itunesOnce = q => jsonp(`https://itunes.apple.com/search?country=US&entity=song&limit=25&term=${enc(q)}`, 6000).then(d => d.results || []);
 
 const itunes = q => itunesOnce(q).catch(() => itunesOnce(q));
 
@@ -317,7 +318,12 @@ async function search(q) {
   const hit = readCache()[key];
   if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows); showRelated(q, id, hit.more || []); return status(`인기순 ${hit.rows.length}곡`); }
   render([]); status('찾는 중…');
-  const itP = itunes(q);
+  // 실패한 iTunes 조회를 재시도 때 다시 쓰지 않도록, 실패하면 비워 두고 새로 부른다.
+  let itP = null;
+  const tracks = () => {
+    if (!itP) { const p = itP = itunes(q); p.then(v => { it = v; }, () => { if (itP === p) itP = null; }); }
+    return itP;
+  };
   let it = [], titles = [], byArtist = { songs: [], only: false }, failed = 0;
   const found = s => terms.every(w => hasWord(s.title + ' ' + s.artist, w)) && terms.some(w => hasWord(s.title, w));
   const rows = () => rank(byArtist.only && !(byArtist.guess && titles.some(found)) ? [...byArtist.songs, ...titles.filter(s => byArtist.names.some(n => norm(s.artist) === n))] : [...titles, ...byArtist.songs], it);
@@ -330,9 +336,8 @@ async function search(q) {
     failed++;
   };
   await Promise.all([
-    itP.then(v => { it = v; }).catch(() => {}),
-    job(() => titleSongs(q, terms, itP), v => { titles = v; }),
-    job(() => artistSongs(terms, itP), v => { byArtist = v; })
+    job(() => titleSongs(q, terms, tracks()), v => { titles = v; }),
+    job(() => artistSongs(terms, tracks()), v => { byArtist = v; })
   ]);
   if (id !== runId) return;
   const out = rows();
