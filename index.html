@@ -42,8 +42,14 @@ button:hover { opacity: .85; }
 #retry { margin-bottom: var(--s4); }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
-.art { flex: none; width: var(--art); height: var(--art); border-radius: var(--r-s); background: var(--surface); overflow: hidden; }
-.art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.art, .face { flex: none; display: grid; place-items: center; width: var(--art); height: var(--art); border-radius: var(--r-s); background: var(--surface); color: var(--sub); font-size: var(--fs-xl); font-weight: 700; overflow: hidden; }
+.face { width: 44px; height: 44px; border-radius: 50%; }
+.art.small { width: 44px; height: 44px; }
+.face.large { width: 72px; height: 72px; font-size: var(--fs-2xl); }
+.art img, .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#artist { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) 0 var(--s3); }
+#artist .name { font-size: var(--fs-2xl); font-weight: 700; line-height: 1.25; }
+.line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info { flex: 1; min-width: 0; }
 .title { font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .artist { color: var(--sub); font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -52,12 +58,14 @@ li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; b
 .score span { color: var(--sub); font-size: var(--fs-s); }
 .rank { flex: none; width: 24px; text-align: center; color: var(--sub); font-weight: 700; font-variant-numeric: tabular-nums; }
 #suggest { position: absolute; top: calc(100% + var(--s1)); left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: var(--s1); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
-.option { display: flex; align-items: center; min-height: 44px; padding: var(--s2) var(--s3); border-radius: var(--r-s); cursor: pointer; }
+.option { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s1) var(--s2); border-radius: var(--r-s); cursor: pointer; }
 .option:hover, .option[aria-selected="true"] { background: var(--surface); }
 #related { margin-top: var(--s6); }
 h2 { font-size: var(--fs-l); font-weight: 700; margin: 0 0 var(--s2); }
-#chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.chip { min-height: 44px; background: var(--surface); color: var(--text); font-weight: 400; font-size: var(--fs-m); text-align: left; }
+#chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s2); }
+.chip { display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s2); background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--fs-m); text-align: left; }
+.chip .artist, .option .artist { font-size: var(--fs-s); font-weight: 400; }
+.chip .art, .chip .face { background: var(--line); }
 footer { color: var(--sub); font-size: var(--fs-s); margin-top: var(--s6); }
 footer p { margin: 0 0 var(--s1); }
 [hidden] { display: none !important; }
@@ -77,6 +85,7 @@ footer p { margin: 0 0 var(--s1); }
   <main>
     <p id="status" role="status">노래 제목을 검색하면 많이 들은 순서로 보여줘요.</p>
     <button id="retry" type="button" hidden>다시 시도</button>
+    <div id="artist" hidden></div>
     <ul id="list"></ul>
     <section id="related" hidden>
       <h2>연관 검색어</h2>
@@ -86,7 +95,7 @@ footer p { margin: 0 0 var(--s1); }
   <footer>
     <p>인기 점수는 많이 들을수록 높아요. 노래가 좋은지 매긴 평점은 아니에요.</p>
     <p>ListenBrainz 이용자의 재생 수로 계산해서, 국내에서만 유명한 곡은 낮게 나올 수 있어요. 거의 재생되지 않은 곡은 숨겨요.</p>
-    <p>추천 검색어를 보여주려고 입력한 검색어를 구글(유튜브)에 보내요.</p>
+    <p>추천 검색어를 보여주려고 입력한 검색어를 구글(유튜브), 애플, Deezer에 보내요. 가수 사진은 Deezer에서 가져와요.</p>
   </footer>
 </div>
 <script>
@@ -96,7 +105,7 @@ const MAX_PLAYS = 4e6;    // 이 재생 수에서 10점. 로그 비율로 계산
 const MIN_PLAYS = 20;     // 이보다 적게 재생된 곡은 숨긴다.
 const MIN_SHARE = 0.01;   // 1위 곡 재생 수의 1%가 안 되는 곡도 숨긴다.
 const MAX_ROWS = 20;
-const CACHE_KEY = 'song-score-v2', CACHE_MS = 864e5;
+const CACHE_KEY = 'song-score-v3', CACHE_MS = 864e5;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -140,11 +149,16 @@ function jsonp(url, ms) {
 // media=music을 붙이면 아이폰에서는 결과 대신 애플뮤직 앱 주소(musics://)로 돌려보내므로 넣지 않는다.
 const itunesOnce = q => jsonp(`https://itunes.apple.com/search?country=US&entity=song&limit=25&term=${enc(q)}`, 6000).then(d => d.results || []);
 
-const itunes = q => itunesOnce(q).catch(() => itunesOnce(q));
+const itunesKept = new Map(); // 입력 중에 받은 결과를 검색할 때 다시 쓴다.
+const itunes = q => {
+  if (!itunesKept.has(q)) { const p = itunesOnce(q).catch(() => itunesOnce(q)); p.catch(() => itunesKept.delete(q)); itunesKept.set(q, p); }
+  return itunesKept.get(q);
+};
+itunes.has = q => itunesKept.has(q);
 
 const cover = id => id ? `https://coverartarchive.org/release/${id}/front-250` : '';
 const lbSearch = q => getJSON('https://labs.api.listenbrainz.org/recording-search/json?query=' + enc(q))
-  .then(d => d.map(r => ({ id: r.recording_mbid, title: r.recording_name, artist: r.artist_credit_name, art: cover(r.release_mbid) })));
+  .then(d => d.map(r => ({ id: r.recording_mbid, title: r.recording_name, artist: r.artist_credit_name, album: r.release_name, caa: cover(r.release_mbid) })));
 const metadata = ids => ids.length ? post('metadata/recording/', { recording_mbids: ids, inc: 'artist release' }) : Promise.resolve({});
 
 async function withPlays(songs) {
@@ -229,13 +243,23 @@ function catalog(id) {
       const md = await metadata(ids);
       return ids.filter(i => md[i]?.recording?.name).map(i => ({
         id: i, title: md[i].recording.name, artist: md[i].artist?.name || '',
-        art: cover(md[i].release?.caa_release_mbid || md[i].release?.mbid), plays: plays.get(i)
+        album: md[i].release?.name, date: md[i].recording.first_release_date, length: md[i].recording.length,
+        caa: cover(md[i].release?.caa_release_mbid || md[i].release?.mbid), plays: plays.get(i)
       }));
     });
     p.catch(() => catalogs.delete(id));
     catalogs.set(id, p);
   }
   return catalogs.get(id);
+}
+
+// iTunes는 영어 제목(Spring Day), ListenBrainz는 한글 제목(봄날)일 때 재생 시간과 앨범·발매일로 같은 곡인지 본다.
+function trackGap(s, t) { // 작을수록 같은 곡에 가깝다. 다른 곡이면 Infinity.
+  const gap = Math.abs(s.length - t.trackTimeMillis);
+  if (!s.length || gap > 2000) return Infinity;
+  const album = albumName(s.album || ''), days = Math.abs(Date.parse(s.date) - Date.parse(t.releaseDate)) / 864e5;
+  if (days <= 3) return gap;
+  return album && album === albumName(t.collectionName || '') ? gap + 1000 : Infinity;
 }
 
 // 한글 제목·가수명 검색: iTunes가 알려준 가수의 곡 목록에서 고른다.
@@ -251,24 +275,36 @@ async function artistSongs(terms, itP) {
   const own = words(name);
   const rest = norm(name) === norm(terms.join('')) ? [] : terms.filter(w => !own.includes(w));
   const seedsP = artistSeeds(name, it);
-  const [seeds, cat] = await Promise.all([seedsP.then(s => withPlays(s.songs)).catch(() => []), artistId(name, seedsP, terms.join(' ')).then(catalog).catch(e => { if (e.none) return []; throw e; })]);
+  const itId = it.find(t => t.artistName === name)?.artistId;
+  const albumsP = itId ? albumList(itId).catch(() => []) : [];
+  const [seeds, cat, albums] = await Promise.all([seedsP.then(s => withPlays(s.songs)).catch(() => []), artistId(name, seedsP, terms.join(' ')).then(catalog).catch(e => { if (e.none) return []; throw e; }), albumsP]);
   const all = [...seeds, ...cat];
+  const main = bare(mainTrack(it).trackName);
+  const asked = it.filter(t => t.artistName === name && (bare(t.trackName) === main || (rest.length && rest.every(w => hasWord(t.trackName, w)))));
+  // 이미 같은 제목으로 찾았으면 잇지 않고, 아니면 가장 가까운 한 곡만 잇는다.
+  const gaps = cat.some(s => bare(s.title) === main) ? [] : cat.map(s => ({ s, gap: Math.min(...asked.map(t => trackGap(s, t))) })).filter(x => x.gap < Infinity).sort((a, b) => a.gap - b.gap);
+  const linked = gaps.length ? cat.filter(s => bare(s.title) === bare(gaps[0].s.title)) : [];
+  const named = own.length > 0 && own.every(w => terms.includes(w)); // 검색어에 가수 이름이 들어 있다.
   const names = [...new Set([name, ...cat.filter(s => !/feat|ft\.|&|,/i.test(s.artist)).map(s => s.artist)])].map(norm);
-  if (!rest.length) return { songs: all, only: true, all, name, names };
+  if (!rest.length) return { songs: all, only: true, all, albums, name, names };
   const hits = all.map(s => ({ s, m: rest.filter(w => hasWord(s.title, w)).length }));
   const best = Math.max(0, ...hits.map(h => h.m));
   // 결과가 거의 한 가수인데 검색어가 든 제목이 없으면, 가수 이름을 검색한 것이다. (예: 프랭크 오션)
   const exact = all.some(s => bare(s.title) === norm(rest.join('')));
   const inTitle = it.some(t => rest.some(w => hasWord(t.trackName, w)));
-  if (n >= 4 && !inTitle && !exact && (rest.length === 1 || !best)) return { songs: all, only: true, all, name, names, guess: true };
-  return { songs: best && rest.length - best <= 1 ? hits.filter(h => h.m === best).map(h => h.s) : [], only: false, all, name };
+  if (n >= 4 && !inTitle && !exact && (rest.length === 1 || !best)) return { songs: all, only: true, all, albums, name, names, guess: true };
+  const byTitle = best && rest.length - best <= 1 ? hits.filter(h => h.m === best).map(h => h.s) : [];
+  return { songs: [...byTitle, ...linked], only: false, all, albums, name, names, named };
 }
 
 // 같은 곡이 여러 번 등록돼 있으면 재생 수를 더해 하나로 합치고, 거의 안 들은 곡은 빼고, 재생 수 순으로 세운다.
-function rank(songs, it) {
+function rank(songs, it, keep) {
   const map = new Map();
   const byId = new Map();
-  for (const s of songs) if (!(byId.get(s.id)?.plays >= s.plays)) byId.set(s.id, s);
+  for (const s of songs) {
+    const o = byId.get(s.id) || {};
+    byId.set(s.id, { ...s, plays: Math.max(s.plays, o.plays || 0), album: s.album || o.album, date: s.date || o.date, caa: s.caa || o.caa });
+  }
   for (const s of byId.values()) {
     const key = bare(s.title) + '|' + norm(s.artist.replace(/\s*(feat|ft)\b.*$/i, '')), old = map.get(key);
     if (!old) map.set(key, { ...s, most: s.plays });
@@ -276,25 +312,104 @@ function rank(songs, it) {
   }
   const all = [...map.values()].sort((a, b) => b.plays - a.plays);
   const floor = Math.max(MIN_PLAYS, (all[0]?.plays || 0) * MIN_SHARE);
-  return all.filter(s => s.plays >= floor).slice(0, MAX_ROWS).map(s => {
+  return all.filter(s => s.plays >= floor || (keep && s.id === keep)).slice(0, MAX_ROWS).map(s => {
     const t = it.find(t => bare(t.trackName) === bare(s.title) && norm(s.artist).includes(norm(t.artistName)));
-    return t ? { ...s, art: t.artworkUrl100 } : s;
+    return t ? { ...s, art: big(t.artworkUrl100) } : s;
   });
 }
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-function render(rows) {
-  $('list').replaceChildren(...rows.map((r, i) => {
-    const li = el('li'), art = el('div', 'art'), info = el('div', 'info'), score = el('div', 'score');
-    if (r.art) {
-      const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.remove(); img.src = r.art; art.append(img);
+// ---- 사진 ----
+const big = u => (u || '').replace('100x100bb', '200x200bb');
+const leadOf = s => s.split(/\s+(?:feat|ft)\b\.?|\s*[,&;]\s*| x /i)[0].trim();
+const loadImage = u => new Promise(ok => {
+  if (!u) return ok(false);
+  const i = new Image(), t = setTimeout(() => ok(false), 7000);
+  i.onload = () => { clearTimeout(t); ok(true); };
+  i.onerror = () => { clearTimeout(t); ok(false); };
+  i.src = u;
+});
+const memo = fn => {
+  const kept = new Map();
+  return key => {
+    if (!kept.has(key)) { const p = fn(key); p.catch(() => kept.delete(key)); kept.set(key, p); }
+    return kept.get(key);
+  };
+};
+const deezer = path => jsonp(`https://api.deezer.com/${path}${path.includes('?') ? '&' : '?'}output=jsonp`, 5000).then(d => d.data || []);
+const toArtist = a => ({ id: a.id, name: a.name, fans: a.nb_fan, photo: /\/artist\/\//.test(a.picture_medium || '/artist//') ? '' : a.picture_medium });
+
+// 가수 사진. 이름이 같은 가수를 쓰고, 한글 이름은 Deezer가 첫 번째로 꼽은 알려진 가수만 믿는다.
+const artistInfo = memo(async name => {
+  const list = await deezer('search/artist?limit=5&q=' + enc(name));
+  const same = list.filter(a => norm(a.name) === norm(name)).sort((a, b) => b.nb_fan - a.nb_fan)[0];
+  const a = same || (/[가-힣]/.test(name) && list[0]?.nb_fan >= 1000 ? list[0] : null);
+  return a ? toArtist(a) : null;
+});
+const similarArtists = memo(async id => (await deezer(`artist/${id}/related?limit=8`)).map(toArtist).filter(a => a.photo));
+
+const deezerCover = memo(async key => {
+  const [artist, title] = key.split('\n');
+  const list = await deezer('search?limit=8&q=' + enc(artist + ' ' + title));
+  return list.find(t => bare(t.title) === bare(title) && norm(t.artist.name) === norm(artist))?.album.cover_medium || '';
+});
+
+// 가수의 앨범 사진 목록. 한글 제목은 iTunes의 영어 제목과 달라서 앨범 이름이나 발매일로 맞춘다.
+const albumName = s => norm(s.replace(/ - (Single|EP)$/i, '').replace(/\s*[([].*?[)\]]/g, '')) || norm(s);
+const albumList = memo(async id => (await jsonp(`https://itunes.apple.com/lookup?id=${id}&entity=album&limit=200&country=US`, 5000)).results
+  .filter(a => a.collectionName && a.artworkUrl100)
+  .map(a => ({ name: albumName(a.collectionName), day: Date.parse(a.releaseDate) / 864e5, art: big(a.artworkUrl100) })));
+function albumArt(s, albums) {
+  const name = albumName(s.album || ''), day = s.date?.length === 10 ? Date.parse(s.date) / 864e5 : NaN;
+  const a = (name && albums.find(a => a.name === name)) || albums.find(a => Math.abs(a.day - day) <= 2)
+    || (name.length >= 5 && albums.find(a => a.name.includes(name)));
+  return a ? a.art : '';
+}
+
+// 빠른 곳부터 차례로: iTunes → Deezer → Cover Art Archive(느림) → 가수 사진
+const slowArt = new Map();
+function artOf(s) {
+  if (s.art) return loadImage(s.art).then(ok => ok ? s.art : findArt(s));
+  return findArt(s);
+}
+function findArt(s) {
+  const key = norm(s.title) + '|' + norm(s.artist);
+  if (!slowArt.has(key)) slowArt.set(key, (async () => {
+    const lead = leadOf(s.artist);
+    for (const next of [() => deezerCover(lead + '\n' + noParen(s.title)), () => s.caa, () => artistInfo(lead).then(a => a?.photo)]) {
+      const u = await Promise.resolve().then(next).catch(() => '');
+      if (await loadImage(u)) return u;
     }
+    return '';
+  })());
+  return slowArt.get(key);
+}
+
+// 사진이 오기 전이나 없을 때는 첫 글자를 보여준다.
+function picture(cls, label, urlP) {
+  const box = el('div', cls, [...label][0] || '♪');
+  box.setAttribute('aria-hidden', 'true');
+  box.ready = Promise.resolve(urlP).catch(() => '').then(u => {
+    if (u) { const img = el('img'); img.alt = ''; img.src = u; img.onerror = () => box.replaceChildren([...label][0] || '♪'); box.replaceChildren(img); }
+    return u;
+  });
+  return box;
+}
+
+function render(rows, artist) {
+  $('artist').hidden = !artist;
+  if (artist) $('artist').replaceChildren(picture('face large', artist.name, artist.photo), el('div', 'name', artist.name));
+  const pics = [];
+  $('list').replaceChildren(...rows.map((r, i) => {
+    const li = el('li'), info = el('div', 'info'), score = el('div', 'score'), art = picture('art', r.title, artOf(r));
+    pics.push(art.ready.then(u => { r.art = u; }));
     info.append(el('div', 'title', r.title), el('div', 'artist', r.artist));
     score.append(el('b', '', scoreOf(r.plays).toFixed(1)), el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
     li.append(el('div', 'rank', i + 1), art, info, score);
     return li;
   }));
+  return Promise.all(pics);
 }
 
 function status(text, error = false) {
@@ -305,18 +420,18 @@ function status(text, error = false) {
 
 // 한 번 찾은 검색어는 하루 동안 기억해서 바로 보여준다.
 function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch { return {}; } }
-function writeCache(key, rows, more) {
-  const keep = Object.entries(readCache()).filter(([k, v]) => k !== key && Date.now() - v.t < CACHE_MS).slice(-39);
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries([...keep, [key, { t: Date.now(), rows, more }]]))); } catch {}
+function writeCache(key, value) {
+  const keep = Object.entries(readCache()).filter(([k, v]) => k !== key && Date.now() - v.t < CACHE_MS).slice(-29);
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries([...keep, [key, { t: Date.now(), ...value }]]))); } catch {}
 }
 
 let runId = 0;
-async function search(q) {
+async function search(q, known) { // known: 연관 검색어에서 고른, 이미 알고 있는 곡
   const id = ++runId, terms = words(q), key = terms.join(' ');
   closeSuggest(); $('related').hidden = true;
   if (!terms.length) { render([]); return status('검색할 노래나 가수를 입력해 주세요.'); }
   const hit = readCache()[key];
-  if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows); showRelated(q, id, hit.more || []); return status(`인기순 ${hit.rows.length}곡`); }
+  if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows, hit.artist); showRelated(hit.more); return status(`인기순 ${hit.rows.length}곡`); }
   render([]); status('찾는 중…');
   // 실패한 iTunes 조회를 재시도 때 다시 쓰지 않도록, 실패하면 비워 두고 새로 부른다.
   let itP = null;
@@ -324,9 +439,23 @@ async function search(q) {
     if (!itP) { const p = itP = itunes(q); p.then(v => { it = v; }, () => { if (itP === p) itP = null; }); }
     return itP;
   };
-  let it = [], titles = [], byArtist = { songs: [], only: false }, failed = 0;
-  const found = s => terms.every(w => hasWord(s.title + ' ' + s.artist, w)) && terms.some(w => hasWord(s.title, w));
-  const rows = () => rank(byArtist.only && !(byArtist.guess && titles.some(found)) ? [...byArtist.songs, ...titles.filter(s => byArtist.names.some(n => norm(s.artist) === n))] : [...titles, ...byArtist.songs], it);
+  let it = [], titles = known ? [known] : [], byArtist = { songs: [], only: false }, failed = 0;
+  // 한 단어면 제목이 똑같은 곡이 있을 때만 제목 검색으로 본다. ("아이유", "퀸"이 제목에 섞인 곡 때문에 헷갈리지 않게)
+  const found = s => terms.length === 1 ? bare(s.title) === norm(q) && norm(s.artist) !== norm(q)
+    : terms.every(w => hasWord(s.title + ' ' + s.artist, w)) && terms.some(w => hasWord(s.title, w));
+  const onlyArtist = () => {
+    if (!byArtist.only || !byArtist.guess) return byArtist.only;
+    const top = Math.max(0, ...byArtist.songs.map(s => s.plays));
+    return !titles.some(s => found(s) && s.plays >= top * MIN_SHARE);
+  };
+  const isMain = s => byArtist.name && (norm(s.artist).includes(norm(byArtist.name)) || byArtist.names.includes(norm(leadOf(s.artist))));
+  const dress = list => list.map(s => s.art || !isMain(s) ? s : { ...s, art: albumArt(s, byArtist.albums) });
+  const pool = () => {
+    if (onlyArtist()) return [...byArtist.songs, ...titles.filter(s => byArtist.names.some(n => norm(s.artist) === n))];
+    const all = [...titles, ...byArtist.songs], mine = byArtist.named ? all.filter(s => isMain(s) || s === known) : [];
+    return mine.length ? mine : all;
+  };
+  const rows = () => dress(rank(pool(), it, known?.id));
   // 실패하면 찾은 노래를 먼저 보여주면서 두 번까지 알아서 다시 시도한다.
   const job = async (run, set) => {
     for (let i = 0; i < 3 && id === runId; i++) {
@@ -336,28 +465,73 @@ async function search(q) {
     failed++;
   };
   await Promise.all([
-    job(() => titleSongs(q, terms, tracks()), v => { titles = v; }),
+    job(() => titleSongs(q, terms, tracks()), v => { titles = known ? [known, ...v] : v; }),
     job(() => artistSongs(terms, tracks()), v => { byArtist = v; })
   ]);
   if (id !== runId) return;
-  const out = rows();
-  render(out);
-  // 연관 검색어의 앞쪽: 이 노래를 부른 가수와 그 가수의 다른 인기곡
-  const more = [], main = byArtist.name;
-  if (main && out.length && !byArtist.only) {
-    if (norm(out[0].artist).includes(norm(main)) || byArtist.songs.length) {
-      const others = rank(byArtist.all, []).filter(s => !out.some(o => bare(o.title) === bare(s.title)));
-      more.push(main, ...others.slice(0, 4).map(s => `${noParen(s.title)} ${main}`));
-    }
-  }
-  showRelated(q, id, more);
+  const out = rows(), only = onlyArtist() && out.length > 0;
   if (!out.length && failed) status('음악 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', true);
   else if (failed) status('일부 정보를 불러오지 못해서 빠진 노래가 있을 수 있어요.', true);
   else if (!out.length) status(`'${q}' 검색 결과가 없어요. 가수 이름과 제목을 같이 넣어보세요.`);
-  else { status(`인기순 ${out.length}곡`); if (mbSkipped !== id) writeCache(key, out, more); }
+  else status(`인기순 ${out.length}곡`);
+  const info = only ? await artistInfo(byArtist.name).catch(() => null) : null;
+  if (id !== runId) return;
+  const artist = only ? { name: byArtist.name, photo: info?.photo || '' } : null;
+  const pics = render(out, artist);
+  const others = byArtist.all ? dress(rank(byArtist.all, it)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
+  const more = await relatedItems(q, only, out, byArtist, others).catch(() => []);
+  if (id !== runId) return;
+  const shown = showRelated(more);
+  if (!out.length || failed || mbSkipped === id) return;
+  await Promise.all([pics, shown]);
+  writeCache(key, { rows: out, artist, more });
 }
 
-// 연관 검색어: 유튜브 검색어 추천에서 노래와 상관없는 말은 뺀다.
+// ---- 연관 검색어 ----
+// 항목: { q: 검색어, title, sub, song: 노래(사진용), photo: 가수 사진, round }
+const singer = (a, sub) => ({ q: a.name, title: a.name, sub, photo: a.photo, round: true });
+const songItem = (s, name) => ({ q: `${noParen(s.title)} ${name}`, title: s.title, sub: s.artist, song: s });
+
+const isSolo = (s, by) => norm(leadOf(s.artist)) === norm(by.name) || by.names.includes(norm(leadOf(s.artist)));
+async function relatedItems(q, only, out, byArtist, others) {
+  if (!out.length) return (await suggest(q)).slice(0, 6).map(s => ({ q: s, title: s, sub: '' }));
+  // 결과에 나온 가수, 같은 가수의 다른 인기곡, 비슷한 가수
+  const leads = only ? [byArtist.name] : [...new Set(out.map(s => leadOf(s.artist)))].slice(0, 3);
+  const infos = await Promise.all(leads.map(n => artistInfo(n).catch(() => null)));
+  const similar = infos[0] ? await similarArtists(infos[0].id).catch(() => []) : [];
+  const singers = only ? [] : leads.map((n, i) => singer({ name: n, photo: infos[i]?.photo || '' }, '가수'));
+  const mine = byArtist.name && (only || norm(out[0].artist).includes(norm(byArtist.name)) || byArtist.names.includes(norm(leads[0])));
+  const songs = mine ? others.slice(0, only ? 2 : 4).map(s => songItem(s, isSolo(s, byArtist) ? byArtist.name : leadOf(s.artist))) : [];
+  const near = similar.slice(0, only ? 6 : 8 - Math.min(6, singers.length + songs.length)).map(a => singer(a, '비슷한 가수'));
+  const seen = new Set([norm(q)]);
+  return [...singers, ...songs, ...near].filter(x => !seen.has(norm(x.q)) && seen.add(norm(x.q))).slice(0, 8);
+}
+
+const LENS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+function itemFace(x) {
+  if (!x.song && !x.sub && !x.photo) { const box = picture('face', '', ''); box.innerHTML = LENS; return box; }
+  return picture(x.round ? 'face' : 'art small', x.title, x.song ? artOf(x.song) : x.photo);
+}
+function itemText(x) {
+  const info = el('div', 'info');
+  info.append(el('div', 'line', x.title));
+  if (x.sub) info.append(el('div', 'artist', x.sub));
+  return info;
+}
+function showRelated(items) {
+  if (!items?.length) return;
+  const waits = [];
+  $('chips').replaceChildren(...items.map(x => {
+    const b = el('button', 'chip'), face = itemFace(x);
+    waits.push(face.ready.then(u => { if (x.song) x.song.art = u; }));
+    b.type = 'button'; b.append(face, itemText(x)); b.onclick = () => { scrollTo(0, 0); go(x.q, x.song?.id ? x.song : undefined); };
+    return b;
+  }));
+  $('related').hidden = false;
+  return Promise.all(waits);
+}
+
+// 유튜브 검색어 추천에서 노래와 상관없는 말은 뺀다.
 const NOISE = /(\d+ ?시간|한시간|모음|메들리|광고|근황|복귀|논란|인터뷰|챌린지|남자키|여자키|안무|춤|댄스|거울모드|뮤비|브이로그|예능|팬미팅|공항|신곡|컴백|해체|나이|드라마|영화|영어|버거|응원법|해석|발음|전곡|레전드|노래방|가사|리믹스|커버|콘서트|직캠|반응|리액션|무대|교차편집|악보|피아노|기타|드럼|\b(mr|inst|instrumental|lyrics?|karaoke|remix|cover|reaction|live|1 ?hour|piano|guitar|drum|sped up|slowed)\b)/i;
 const suggestions = new Map();
 function suggest(q) {
@@ -370,20 +544,45 @@ function suggest(q) {
   return suggestions.get(q);
 }
 
-let last = '';
-function go(q) { last = q; $('q').value = q; $('q').blur(); search(q); }
+let last = [''];
+function go(q, known) { last = [q, known]; $('q').value = q; $('q').blur(); search(q, known); }
 
-async function showRelated(q, id, more) {
-  if (!q) return;
-  const list = [...new Set([...more, ...await suggest(q).catch(() => [])])].filter(s => norm(s) !== norm(q)).slice(0, 8);
-  if (id !== runId || !list.length) return;
-  $('chips').replaceChildren(...list.map(s => {
-    const b = el('button', 'chip', s); b.type = 'button'; b.onclick = () => { scrollTo(0, 0); go(s); }; return b;
-  }));
-  $('related').hidden = false;
+// 입력 중 추천: 가수와 노래(사진 있음)를 먼저, 그 아래에 검색어 추천
+const MIN_FANS = 1000;
+let typedCalls = []; // iTunes는 분당 20번쯤만 받아주므로 입력 중에는 1분에 10번까지만 부른다.
+function typedTracks(q) {
+  typedCalls = typedCalls.filter(t => Date.now() - t < 6e4);
+  if (!itunes.has(q)) { if (typedCalls.length >= 10) return Promise.resolve([]); typedCalls.push(Date.now()); }
+  return itunes(q).catch(() => []);
+}
+async function richItems(q) {
+  const terms = words(q), it = await typedTracks(q);
+  if (!it.length) return [];
+  const head = it.slice(0, 5).map(t => t.artistName), major = head.find(n => head.filter(x => x === n).length >= 4);
+  const [byText, byMajor] = await Promise.all([artistInfo(q).catch(() => null), major ? artistInfo(major).catch(() => null) : null]);
+  // 검색어로 찾은 가수는 iTunes 결과에도 나올 때만 믿는다.
+  const a = byText && it.some(t => norm(t.artistName) === norm(byText.name)) ? byText : byMajor;
+  const seen = new Set(), top = bare(mainTrack(it).trackName);
+  let picks = it.filter(t => {
+    const key = bare(t.trackName) + '|' + norm(t.artistName);
+    const fits = a ? norm(t.artistName) === norm(a.name)
+      : bare(t.trackName) === top || terms.every(w => hasWord(t.trackName + ' ' + t.artistName, w));
+    return fits && !seen.has(key) && seen.add(key);
+  });
+  // 제목을 입력했으면 같은 제목이 많으니, 팬이 거의 없는 가수는 빼고 유명한 가수부터 보여준다.
+  if (!a) {
+    const fans = new Map(await Promise.all([...new Set(picks.map(t => t.artistName))].slice(0, 10)
+      .map(async n => {
+        const info = await artistInfo(leadOf(n)).catch(() => null);
+        return [n, info && norm(info.name) === norm(leadOf(n)) ? info.fans : 0]; // 이름이 다르면 다른 가수일 수 있다.
+      })));
+    picks = picks.filter(t => fans.get(t.artistName) >= MIN_FANS).sort((x, y) => fans.get(y.artistName) - fans.get(x.artistName));
+  }
+  const songs = picks.slice(0, 4).map(t => songItem({ title: noParen(t.trackName) || t.trackName, artist: t.artistName, art: big(t.artworkUrl100) }, t.artistName));
+  return [...(a ? [singer(a, '가수')] : []), ...songs];
 }
 
-let active = -1, typing = 0;
+let active = -1, typing = 0, options = [];
 function closeSuggest() {
   clearTimeout(typing); typing = 0; active = -1;
   $('suggest').hidden = true;
@@ -394,34 +593,48 @@ function pick(i) {
   if (!items.length) return;
   active = (i + items.length) % items.length;
   items.forEach((x, n) => x.setAttribute('aria-selected', n === active));
+  items[active].scrollIntoView({ block: 'nearest' });
   $('q').setAttribute('aria-activedescendant', items[active].id);
+}
+function openSuggest(items) {
+  if (!items.length) return closeSuggest();
+  options = items; active = -1; $('q').removeAttribute('aria-activedescendant');
+  $('suggest').replaceChildren(...items.map((x, i) => {
+    const o = el('div', 'option'); o.id = 'opt' + i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false');
+    o.append(itemFace(x), itemText(x));
+    o.onpointerdown = e => e.preventDefault(); o.onclick = () => go(x.q); return o;
+  }));
+  $('suggest').hidden = false; $('q').setAttribute('aria-expanded', 'true');
 }
 $('q').addEventListener('input', () => {
   clearTimeout(typing);
   const q = $('q').value.trim();
   if (!q) return closeSuggest();
   const mine = typing = setTimeout(async () => {
-    const list = await suggest(q).catch(() => []);
-    if (mine !== typing) return;
-    if (!list.length) return closeSuggest();
-    active = -1; $('q').removeAttribute('aria-activedescendant');
-    $('suggest').replaceChildren(...list.map((s, i) => {
-      const o = el('div', 'option', s); o.id = 'opt' + i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', 'false');
-      o.onpointerdown = e => e.preventDefault(); o.onclick = () => go(s); return o;
-    }));
-    $('suggest').hidden = false; $('q').setAttribute('aria-expanded', 'true');
-  }, 150);
+    const textP = suggest(q).catch(() => []), richP = richItems(q).catch(() => []);
+    const show = async rich => {
+      const text = await textP;
+      if (mine !== typing || active >= 0) return;
+      const face = rich.find(x => x.round)?.photo || '';
+      const used = new Set(rich.map(x => norm(x.q)));
+      openSuggest([...rich, ...text.filter(s => !used.has(norm(s))).map(s => ({ q: s, title: s, sub: '', photo: face, round: true }))].slice(0, 8));
+    };
+    // 사진 있는 추천을 잠깐 기다리고, 늦으면 글자 추천부터 보여준다.
+    const rich = await Promise.race([richP, sleep(900)]);
+    await show(rich || []);
+    if (!rich) richP.then(r => { if (r.length) show(r); });
+  }, 300);
 });
 $('q').addEventListener('keydown', e => {
   if (e.isComposing || $('suggest').hidden) return;
   if (e.key === 'ArrowDown') { e.preventDefault(); pick(active + 1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); pick(active < 0 ? -1 : active - 1); }
   else if (e.key === 'Escape') { e.preventDefault(); closeSuggest(); }
-  else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); go($('suggest').children[active].textContent); }
+  else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); go(options[active].q); }
 });
 $('q').addEventListener('blur', closeSuggest);
 $('form').addEventListener('submit', e => { e.preventDefault(); go($('q').value.trim()); });
-$('retry').addEventListener('click', () => search(last));
+$('retry').addEventListener('click', () => search(...last));
 </script>
 </body>
 </html>
