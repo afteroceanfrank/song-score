@@ -4,77 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17171c" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <title>노래 인기 점수</title>
 <style>
 :root {
   --fs-s: 12px; --fs-m: 14px; --fs-l: 16px; --fs-xl: 20px; --fs-2xl: 28px;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
-  --r-s: 6px; --r-m: 12px;
-  --bg: #fbfaf8; --surface: #efede8; --text: #1c1a17; --sub: #67625a; --line: #e2dfd8;
-  --accent: #b3381b; --error: #a3271b;
-  --art: 56px; --tap: 48px;
-  --fast: 150ms ease-out;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --r-s: 12px; --r-m: 16px; --r-l: 20px;
+  --bg: #ffffff; --surface: #f2f4f6; --press: #e5e8eb; --text: #191f28; --sub: #5c6673;
+  --accent: #1b64da; --button: #2272eb; --on-button: #ffffff; --error: #c92a37;
+  --shadow: 0 8px 28px rgb(0 23 51 / .14);
+  --art: 52px; --tap: 52px;
+  --fast: 150ms; --slow: 250ms; --ease: cubic-bezier(.2, .8, .2, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #161513; --surface: #262421; --text: #f3f0ea; --sub: #a9a39a; --line: #33302c; --accent: #ff8b66; --error: #ff9c8f; }
+  :root { --bg: #17171c; --surface: #26262e; --press: #34343e; --text: #f3f4f6; --sub: #a5adb8; --accent: #6ba8ff; --button: #2272eb; --error: #ff8a92; --shadow: 0 8px 28px rgb(0 0 0 / .5); }
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 400 var(--fs-l)/1.5 Pretendard, SUIT, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  word-break: keep-all; overflow-wrap: anywhere;
+  font: 400 var(--fs-l)/1.5 "Pretendard Variable", Pretendard, SUIT, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
 }
 .wrap {
   max-width: 640px; margin: 0 auto;
-  padding: 0 max(var(--s4), env(safe-area-inset-right)) calc(var(--s8) + env(safe-area-inset-bottom)) max(var(--s4), env(safe-area-inset-left));
+  padding: 0 max(var(--s5), env(safe-area-inset-right)) calc(var(--s8) + env(safe-area-inset-bottom)) max(var(--s5), env(safe-area-inset-left));
 }
-header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: calc(var(--s4) + env(safe-area-inset-top)) 0 var(--s3); }
-h1 { font-size: var(--fs-xl); font-weight: 700; margin: 0 0 var(--s3); }
+header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: calc(var(--s5) + env(safe-area-inset-top)) 0 var(--s3); }
+h1 { font-size: var(--fs-2xl); line-height: 1.35; font-weight: 700; margin: var(--s6) 0 var(--s5); transition: font-size var(--slow) var(--ease), margin var(--slow) var(--ease); }
+.searched h1 { font-size: var(--fs-xl); margin: 0 0 var(--s3); }
 form { position: relative; display: flex; gap: var(--s2); }
-input, button { font: inherit; min-height: var(--tap); border-radius: var(--r-m); }
-input { flex: 1; min-width: 0; padding: 0 var(--s4); color: var(--text); background: var(--surface); border: 1px solid transparent; }
+input, button { font: inherit; letter-spacing: inherit; min-height: var(--tap); border-radius: var(--r-m); }
+input {
+  flex: 1; min-width: 0; padding: 0 var(--s4) 0 48px; color: var(--text); border: 0; appearance: none;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E") 16px 50% / 22px no-repeat;
+  box-shadow: inset 0 0 0 2px transparent; transition: box-shadow var(--fast) var(--ease);
+}
+input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--button); }
 input::placeholder { color: var(--sub); opacity: 1; }
-button { padding: 0 var(--s4); border: 0; background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; transition: opacity var(--fast); }
-button:hover { opacity: .85; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { padding: 0 var(--s5); border: 0; background: var(--button); color: var(--on-button); font-weight: 700; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+button:active { transform: scale(.96); }
+:focus-visible { outline: 2px solid var(--button); outline-offset: 2px; }
 #status { color: var(--sub); font-size: var(--fs-m); margin: var(--s2) 0; min-height: 21px; }
 #status.error { color: var(--error); }
 #retry { margin-bottom: var(--s4); }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; }
 .art, .face { flex: none; display: grid; place-items: center; width: var(--art); height: var(--art); border-radius: var(--r-s); background: var(--surface); color: var(--sub); font-size: var(--fs-xl); font-weight: 700; overflow: hidden; }
 .face { width: 44px; height: 44px; border-radius: 50%; }
 .art.small { width: 44px; height: 44px; }
 .face.large { width: 72px; height: 72px; font-size: var(--fs-2xl); }
 .art img, .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#artist { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) 0 var(--s3); }
+#artist { display: flex; align-items: center; gap: var(--s4); padding: var(--s3) 0 var(--s4); }
 #artist .name { font-size: var(--fs-2xl); font-weight: 700; line-height: 1.25; }
-.bar { height: 14px; width: 60%; border-radius: var(--r-s); background: var(--surface); }
+.bar { height: 14px; width: 60%; border-radius: var(--s1); background: var(--surface); }
 .bar.short { width: 35%; margin-top: var(--s2); }
-.waiting li { animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .45; } }
-.chip:active, .option:active { opacity: .6; }
 .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info { flex: 1; min-width: 0; }
-.title { font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.title { font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .artist { color: var(--sub); font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .score { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.score b { display: block; font-size: var(--fs-2xl); line-height: 1.15; color: var(--accent); }
+.score b { display: block; font-size: var(--fs-xl); line-height: 1.4; }
 .score span { color: var(--sub); font-size: var(--fs-s); }
 .rank { flex: none; width: 24px; text-align: center; color: var(--sub); font-weight: 700; font-variant-numeric: tabular-nums; }
-#suggest { position: absolute; top: calc(100% + var(--s1)); left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: var(--s1); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
-.option { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s1) var(--s2); border-radius: var(--r-s); cursor: pointer; }
+li:nth-child(-n+3) .rank, li:nth-child(-n+3) .score b { color: var(--accent); }
+#suggest { position: absolute; top: calc(100% + var(--s2)); left: 0; right: 0; max-height: 60vh; overflow-y: auto; padding: var(--s2); background: var(--bg); border-radius: var(--r-l); box-shadow: var(--shadow); transform-origin: top; animation: drop var(--slow) var(--ease); }
+.option { display: flex; align-items: center; gap: var(--s3); min-height: 52px; padding: var(--s1) var(--s2); border-radius: var(--r-s); cursor: pointer; transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease); }
 .option:hover, .option[aria-selected="true"] { background: var(--surface); }
-#related, #extra { margin-top: var(--s6); }
+.option:active { background: var(--press); transform: scale(.98); }
+.option:hover .face, .option[aria-selected="true"] .face { background: var(--press); }
+/* 토스처럼 내용이 바뀌는 곳은 선 대신 두꺼운 회색 띠로 나눈다. */
+#related, #extra { margin-top: var(--s6); padding-top: var(--s8); position: relative; }
+#related::before, #extra::before { content: ""; position: absolute; top: 0; left: calc(var(--s5) * -1); right: calc(var(--s5) * -1); height: var(--s3); background: var(--surface); }
 .wide { width: 100%; margin-top: var(--s3); background: var(--surface); color: var(--text); }
-h2 { font-size: var(--fs-l); font-weight: 700; margin: 0 0 var(--s2); }
-#chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s2); }
-.chip { display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s2); background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--fs-m); text-align: left; }
+h2 { font-size: var(--fs-xl); font-weight: 700; line-height: 1.4; margin: 0 0 var(--s3); }
+#chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: var(--s2); }
+.chip { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s3); background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--fs-m); text-align: left; }
+.chip:active, .wide:active { background: var(--press); }
 .chip .artist, .option .artist { font-size: var(--fs-s); font-weight: 400; }
-.chip .art, .chip .face { background: var(--line); }
-footer { color: var(--sub); font-size: var(--fs-s); margin-top: var(--s6); }
+.chip .art, .chip .face { background: var(--press); }
+footer { color: var(--sub); font-size: var(--fs-s); margin-top: var(--s8); }
 footer p { margin: 0 0 var(--s1); }
+footer a { color: inherit; }
 [hidden] { display: none !important; }
+
+/* 움직임: 처음 나타나는 것만 아래에서 살짝 올라온다. */
+.enter { animation: rise var(--slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+.enter .art img, .enter .face img { animation: fade var(--slow) var(--ease); }
+.waiting li { animation: pulse 1.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (hover: hover) { .chip:hover, .wide:hover { background: var(--press); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -106,18 +130,21 @@ footer p { margin: 0 0 var(--s1); }
   </main>
   <footer>
     <p>인기 점수는 많이 들을수록 높아요. 노래가 좋은지 매긴 평점은 아니에요.</p>
-    <p>ListenBrainz 이용자의 재생 수로 계산해서, 국내에서만 유명한 곡은 낮게 나올 수 있어요. 거의 재생되지 않은 곡은 숨겨요.</p>
+    <p id="source">ListenBrainz 이용자의 재생 수로 계산해서, 국내에서만 유명한 곡은 낮게 나올 수 있어요. 거의 재생되지 않은 곡은 숨겨요.</p>
     <p>추천 검색어를 보여주려고 입력한 검색어를 구글(유튜브), 애플, Deezer에 보내요. 가수 사진은 Deezer에서 가져와요.</p>
   </footer>
 </div>
+<script src="key.js"></script>
 <script>
 'use strict';
+const FM_KEY = String(window.LASTFM_KEY || '').trim(); // 비어 있으면 ListenBrainz 점수를 쓴다.
+const FM_MAX = 4e7, FM_MIN = 500; // Last.fm은 재생 수가 훨씬 많아 10점 기준과 숨김 기준이 다르다.
 const LB = 'https://api.listenbrainz.org/1/';
 const MAX_PLAYS = 4e6;    // 이 재생 수에서 10점. 로그 비율로 계산한다.
 const MIN_PLAYS = 20;     // 이보다 적게 재생된 곡은 숨긴다.
 const MIN_SHARE = 0.003;  // 제목 검색에서는 1위 곡 재생 수의 0.3%가 안 되는 곡도 숨긴다.
 const MAX_ROWS = 150, PAGE = 30; // 최대 곡 수, 한 번에 보여줄 곡 수
-const CACHE_KEY = 'song-score-v4', CACHE_MS = 864e5;
+const CACHE_KEY = FM_KEY ? 'song-score-fm1' : 'song-score-v4', CACHE_MS = 864e5;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -125,7 +152,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const words = s => s.toLowerCase().replace(/[‘’]/g, "'").split(/[^\p{L}\p{N}']+/u).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
 const norm = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const bare = s => norm(s.replace(/\s*[([].*?[)\]]/g, '')) || norm(s);
-const scoreOf = n => Math.min(10, Math.max(0.1, Math.log10(n + 1) / Math.log10(MAX_PLAYS) * 10));
+const scoreOf = (n, max) => Math.min(10, Math.max(0.1, Math.log10(n + 1) / Math.log10(max) * 10));
 
 // 가수 표기를 한 명씩 나눠 비교한다. ("I"가 "SUPER JUNIOR"에 들어 있다고 보지 않게)
 const artistParts = s => s.split(/\s+(?:feat|ft|with)\b\.?|\s*[,&;()]\s*| x /i).map(norm).filter(Boolean);
@@ -304,15 +331,17 @@ async function artistSongs(terms, itP) {
   const linked = gaps.length ? cat.filter(s => bare(s.title) === bare(gaps[0].s.title)) : [];
   const named = own.length > 0 && own.every(w => terms.includes(w)); // 검색어에 가수 이름이 들어 있다.
   const names = [...new Set([name, ...cat.filter(s => !/feat|ft\.|&|,/i.test(s.artist)).map(s => s.artist)])].map(norm);
-  if (!rest.length) return { songs: all, only: true, all, albums, name, names };
+  const raw = [...new Set([name, ...cat.filter(s => !/feat|ft\.|&|,/i.test(s.artist)).map(s => s.artist)])]
+    .filter((n, i, a) => a.findIndex(x => norm(x) === norm(n)) === i);
+  if (!rest.length) return { songs: all, only: true, all, albums, name, names, raw };
   const hits = all.map(s => ({ s, m: rest.filter(w => hasWord(s.title, w)).length }));
   const best = Math.max(0, ...hits.map(h => h.m));
   // 결과가 거의 한 가수인데 검색어가 든 제목이 없으면, 가수 이름을 검색한 것이다. (예: 프랭크 오션)
   const exact = all.some(s => bare(s.title) === norm(rest.join('')));
   const inTitle = it.slice(0, 25).some(t => rest.some(w => hasWord(t.trackName, w)));
-  if (n >= 4 && !inTitle && !exact && (rest.length === 1 || !best)) return { songs: all, only: true, all, albums, name, names, guess: true };
+  if (n >= 4 && !inTitle && !exact && (rest.length === 1 || !best)) return { songs: all, only: true, all, albums, name, names, raw, guess: true };
   const byTitle = best && rest.length - best <= 1 ? hits.filter(h => h.m === best).map(h => h.s) : [];
-  return { songs: [...byTitle, ...linked], only: false, all, albums, name, names, named };
+  return { songs: [...byTitle, ...linked], only: false, all, albums, name, names, raw, named };
 }
 
 // 같은 곡이 여러 번 등록돼 있으면 재생 수를 더해 하나로 합치고, 거의 안 들은 곡은 빼고, 재생 수 순으로 세운다.
@@ -338,6 +367,118 @@ function rank(songs, it, keep, share = MIN_SHARE) {
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+const memo = fn => {
+  const kept = new Map();
+  return key => {
+    if (!kept.has(key)) { const p = fn(key); p.catch(() => kept.delete(key)); kept.set(key, p); }
+    return kept.get(key);
+  };
+};
+const SOURCE_LB = $('source').textContent;
+
+// ---- Last.fm 재생 수 ----
+// 없는 곡이나 가수도 HTTP 오류로 답하므로, 본문의 오류 번호를 읽는다. (6 없음, 10 잘못된 키, 29 너무 많이 부름)
+async function fm(method, params) {
+  const url = 'https://ws.audioscrobbler.com/2.0/?' + new URLSearchParams({ method, ...params, autocorrect: 1, api_key: FM_KEY, format: 'json' });
+  for (let i = 0; ; i++) {
+    const d = await fetch(url, { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+    if (!d.error) return d;
+    if (i || ![8, 11, 16, 29].includes(d.error)) throw Object.assign(new Error('Last.fm ' + d.error), { code: d.error });
+    await sleep(1000);
+  }
+}
+const list = x => Array.isArray(x) ? x : x ? [x] : [];
+const hangul = s => /[가-힣]/.test(s);
+// "Good Day (좋은 날)"처럼 괄호 안팎이 한글과 영어면 두 제목은 같은 곡이다.
+function titleKeys(title) {
+  const inner = [...title.matchAll(/[([](.*?)[)\]]/g)].map(m => m[1]).filter(x => !/feat|ft\.|prod|with|ver|remix|live|inst|ost/i.test(x));
+  const main = bare(title);
+  return [main, ...inner.filter(x => hangul(x) !== hangul(noParen(title))).map(norm)].filter(Boolean);
+}
+// 같은 곡끼리 묶어 재생 수를 더한다.
+function groupTracks(tracks, pairs = new Map()) {
+  const at = new Map(), groups = new Set();
+  for (const t of tracks) {
+    const own = titleKeys(t.title), keys = [...new Set([...own, ...own.flatMap(k => pairs.get(k) || [])])], old = [...new Set(keys.map(k => at.get(k)).filter(Boolean))];
+    const g = { keys: new Set(keys), plays: t.plays, best: t };
+    for (const o of old) { o.keys.forEach(k => g.keys.add(k)); g.plays += o.plays; if (o.best.plays > g.best.plays) g.best = o.best; g.ko ||= o.ko; groups.delete(o); }
+    if (hangul(noParen(t.title))) g.ko ||= t.title;
+    g.keys.forEach(k => at.set(k, g)); groups.add(g);
+  }
+  return [...groups].sort((a, b) => b.plays - a.plays);
+}
+const fmTop = memo(async name => list((await fm('artist.gettoptracks', { artist: name, limit: 500 })).toptracks?.track)
+  .map(t => ({ title: t.name, artist: t.artist?.name || name, plays: Number(t.playcount) || 0 })));
+// 가수 이름이 한글과 영어로 나뉘어 있으면 둘 다 받는다. 없는 이름(오류 6)은 건너뛴다.
+async function fmArtist(names, pairs) {
+  const got = await Promise.all(names.slice(0, 3).map(n => fmTop(n).catch(e => { if (e.code === 6) return []; throw e; })));
+  const seen = new Set();
+  return groupTracks(got.flat().filter(t => { const k = t.artist + '|' + t.title; return !seen.has(k) && seen.add(k); }), pairs);
+}
+const fmRow = (g, name, near) => {
+  const s = near.find(s => titleKeys(s.title).some(k => g.keys.has(k)));
+  return { ...s, title: s && hangul(s.title) ? s.title : g.ko || g.best.title, artist: s?.artist || name, plays: g.plays, fm: true };
+};
+// 한글 제목 곡의 영어 제목을 iTunes에서 찾는다. 길이가 거의 같고 헷갈릴 다른 곡이 없을 때만 같은 곡으로 본다.
+function englishTitle(s, it, main) {
+  if (!hangul(noParen(s.title)) || !s.length) return null;
+  const c = it.filter(t => !hangul(t.trackName)).map(t => ({ t, gap: trackGap(s, t) })).filter(x => x.gap < Infinity).sort((a, b) => a.gap - b.gap);
+  const asked = c.find(x => bare(x.t.trackName) === main);
+  if (asked) return asked.t;
+  const rival = c.find(x => bare(x.t.trackName) !== bare(c[0].t.trackName));
+  return c.length && c[0].gap <= 400 && (!rival || rival.gap > 1500) ? c[0].t : null;
+}
+// 찾은 노래들의 점수를 Last.fm 재생 수로 바꾼다.
+async function fmRows(out, only, byArtist, terms, others, isMain, it) {
+  const main = !only && it.length ? bare(mainTrack(it).trackName) : '';
+  const lost = only ? [] : out.slice(0, 12).filter(s => !s.length && s.id);
+  const md = await metadata(lost.map(s => s.id)).catch(() => ({}));
+  out = out.map(s => md[s.id]?.recording ? { ...s, length: md[s.id].recording.length, date: md[s.id].recording.first_release_date, album: s.album || md[s.id].release?.name } : s);
+  const pairs = new Map();
+  for (const s of [...out, ...others].filter(isMain)) {
+    const t = englishTitle(s, it, main); if (!t) continue;
+    const a = bare(s.title), b = bare(t.trackName);
+    pairs.set(a, [...(pairs.get(a) || []), b]); pairs.set(b, [...(pairs.get(b) || []), a]);
+  }
+  const groups = byArtist.name ? await fmArtist(byArtist.raw, pairs) : [];
+  const near = [...out, ...others].filter(isMain);
+  const top = groups.length ? groups[0].plays : 0, floor = Math.min(FM_MIN, top * 0.01);
+  if (only) return { out: groups.filter(g => g.plays >= floor).slice(0, MAX_ROWS).map(g => fmRow(g, byArtist.name, near)), others: [] };
+  const used = new Set(), rows = [];
+  const asks = [];
+  for (const s of out) {
+    const g = isMain(s) && groups.find(g => titleKeys(s.title).some(k => g.keys.has(k)));
+    if (g) { if (!used.has(g)) { used.add(g); rows.push(fmRow(g, s.artist, [s])); } }
+    else if (asks.length < 12) asks.push(s);
+  }
+  // Last.fm에서 제목으로도 찾아, 빠진 유명한 곡을 채운다.
+  const extra = list((await fm('track.search', { track: terms.join(' '), limit: 30 })).results?.trackmatches?.track)
+    .filter(t => Number(t.listeners) >= FM_MIN && terms.every(w => hasWord(t.name + ' ' + t.artist, w)) && terms.some(w => hasWord(t.name, w)))
+    .map(t => ({ title: t.name, artist: t.artist }))
+    .filter(t => !byArtist.named && !isMain(t) && !asks.some(s => bare(s.title) === bare(t.title) && sameArtist(s.artist, t.artist))).slice(0, 8);
+  const plays = (artist, track) => fm('track.getInfo', { artist, track }).then(d => Number(d.track?.playcount) || 0).catch(e => { if (e.code === 6) return 0; throw e; });
+  const got = await Promise.all([...asks, ...extra].map(async s => {
+    const t = englishTitle(s, it, main);
+    const [a, b] = await Promise.all([plays(leadOf(s.artist), s.title), t ? plays(leadOf(t.artistName), noParen(t.trackName)) : 0]);
+    return a + b ? { ...s, plays: a + b, fm: true } : null;
+  }));
+  const byKey = new Map();
+  for (const s of [...rows, ...got.filter(Boolean)]) {
+    const k = bare(s.title) + '|' + norm(leadOf(s.artist)), old = byKey.get(k);
+    if (!old || s.plays > old.plays) byKey.set(k, s);
+  }
+  const all = [...byKey.values()].sort((a, b) => b.plays - a.plays);
+  return {
+    out: all.filter(s => s.plays >= Math.min(FM_MIN, all[0].plays)).slice(0, MAX_ROWS),
+    others: groups.filter(g => !used.has(g) && g.plays >= floor).slice(0, MAX_ROWS).map(g => fmRow(g, byArtist.name, near))
+  };
+}
+function showSource(useFm) {
+  if (!useFm) { $('source').textContent = SOURCE_LB; return; }
+  const a = el('a', '', 'Last.fm'); a.href = 'https://www.last.fm'; a.rel = 'noopener';
+  $('source').replaceChildren(a, ' 이용자의 재생 수로 계산해요. 해외 이용자가 많아서 국내에서만 유명한 곡은 낮게 나올 수 있어요. 거의 재생되지 않은 곡은 숨겨요. 검색어는 Last.fm에도 보내요.');
+}
+
 // ---- 사진 ----
 const big = u => (u || '').replace('100x100bb', '200x200bb');
 const leadOf = s => s.split(/\s+(?:feat|ft)\b\.?|\s*[,&;]\s*| x /i)[0].trim();
@@ -348,13 +489,6 @@ const loadImage = u => new Promise(ok => {
   i.onerror = () => { clearTimeout(t); ok(false); };
   i.src = u;
 });
-const memo = fn => {
-  const kept = new Map();
-  return key => {
-    if (!kept.has(key)) { const p = fn(key); p.catch(() => kept.delete(key)); kept.set(key, p); }
-    return kept.get(key);
-  };
-};
 const deezer = path => jsonp(`https://api.deezer.com/${path}${path.includes('?') ? '&' : '?'}output=jsonp`, 5000).then(d => d.data || []);
 const toArtist = a => ({ id: a.id, name: a.name, fans: a.nb_fan, photo: /\/artist\/\//.test(a.picture_medium || '/artist//') ? '' : a.picture_medium });
 
@@ -415,11 +549,32 @@ function picture(cls, label, urlP) {
   return box;
 }
 
+// 같은 검색에서 목록을 다시 그릴 때는 이미 보인 곡을 또 움직이지 않는다.
+let seenRows = new Set();
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function countUp(b, value) {
+  const text = value.toFixed(1);
+  b.textContent = text;
+  if (still.matches || document.hidden) return;
+  const start = performance.now(), ms = 700;
+  const step = now => {
+    const p = Math.min(1, Math.max(0, now - start) / ms);
+    b.textContent = p < 1 ? (value * (1 - (1 - p) ** 3)).toFixed(1) : text;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { b.textContent = text; }, ms + 300); // 화면이 멈춰 있어도 끝 숫자는 맞게 남긴다.
+}
+function enter(node, i) { node.classList.add('enter'); node.style.setProperty('--i', Math.min(i, 9)); }
+
 function songRow(r, i, pics) {
   const li = el('li'), info = el('div', 'info'), score = el('div', 'score'), art = picture('art', r.title, artOf(r));
   pics.push(art.ready.then(u => { r.art = u; }));
   info.append(el('div', 'title', r.title), el('div', 'artist', r.artist));
-  score.append(el('b', '', scoreOf(r.plays).toFixed(1)), el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
+  const num = el('b'), value = scoreOf(r.plays, r.fm ? FM_MAX : MAX_PLAYS), key = norm(r.title + r.artist);
+  if (seenRows.has(key)) num.textContent = value.toFixed(1);
+  else { seenRows.add(key); enter(li, i % PAGE); countUp(num, value); }
+  score.append(num, el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
   li.append(el('div', 'rank', i + 1), art, info, score);
   return li;
 }
@@ -457,8 +612,8 @@ function renderExtra(extra) {
 
 function waiting(on) {
   $('list').classList.toggle('waiting', on);
-  if (on) $('list').replaceChildren(...Array.from({ length: 6 }, () => {
-    const li = el('li'), info = el('div', 'info'); li.setAttribute('aria-hidden', 'true');
+  if (on) $('list').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+    const li = el('li'), info = el('div', 'info'); li.setAttribute('aria-hidden', 'true'); li.style.setProperty('--i', i);
     info.append(el('div', 'bar'), el('div', 'bar short')); li.append(el('div', 'rank'), el('div', 'art'), info); return li;
   }));
 }
@@ -479,11 +634,12 @@ function writeCache(key, value) {
 let runId = 0;
 async function search(q, known, asked) { // known: 연관 검색어에서 고른, 이미 알고 있는 곡
   const id = ++runId, terms = words(q), key = terms.join(' ');
-  closeSuggest(); $('related').hidden = true;
+  closeSuggest(); $('related').hidden = true; seenRows = new Set();
+  if (terms.length) document.body.classList.add('searched');
   if (!terms.length) { render([]); return status('검색할 노래나 가수를 입력해 주세요.'); }
   const done = n => asked ? `'${asked}' 결과가 없어서 '${q}' 결과를 보여줘요. 인기순 ${n}곡` : `인기순 ${n}곡`;
   const hit = readCache()[key];
-  if (hit && Date.now() - hit.t < CACHE_MS) { render(hit.rows, hit.artist, hit.extra); showRelated(hit.more); return status(done(hit.rows.length)); }
+  if (hit && Date.now() - hit.t < CACHE_MS) { showSource(!!FM_KEY); render(hit.rows, hit.artist, hit.extra); showRelated(hit.more); return status(done(hit.rows.length)); }
   render([]); status(`'${asked || q}' 찾는 중…`); waiting(true);
   // 실패한 iTunes 조회를 재시도 때 다시 쓰지 않도록, 실패하면 비워 두고 새로 부른다.
   let itP = null;
@@ -511,7 +667,7 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   // 실패하면 찾은 노래를 먼저 보여주면서 두 번까지 알아서 다시 시도한다.
   const job = async (run, set) => {
     for (let i = 0; i < 3 && id === runId; i++) {
-      try { set(await run()); if (id === runId) { const now = rows(); if (now.length) render(now); } return; }
+      try { set(await run()); if (id === runId) { const now = rows(); if (now.length && !FM_KEY) render(now); } return; }
       catch (e) { console.warn(e); if (i < 2) await sleep(1200 * (i + 1)); }
     }
     failed++;
@@ -521,9 +677,19 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
     job(() => artistSongs(terms, tracks()), v => { byArtist = v; })
   ]);
   if (id !== runId) return;
-  const out = rows(), only = onlyArtist() && out.length > 0;
+  let out = rows(), usedFm = false;
+  const only = onlyArtist() && out.length > 0;
   // 결과가 없으면 뒤 단어를 하나씩 빼고 다시 찾는다. (퀸 보헤미안 랩소디 → 퀸 보헤미안 → 퀸)
   if (!out.length && !failed && terms.length > 1) return search(terms.slice(0, -1).join(' '), undefined, asked || q);
+  let others = byArtist.all ? dress(rank(byArtist.all, it, null, 0)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
+  if (FM_KEY && out.length) {
+    const v = await fmRows(out, only, byArtist, terms, others, isMain, it).catch(e => { console.warn(e); return null; });
+    if (id !== runId) return;
+    // Last.fm이 안 되면 두 점수를 섞지 않고 전부 ListenBrainz 점수로 보여준다.
+    if (v?.out.length) { out = dress(v.out); others = dress(v.others); usedFm = true; }
+  }
+  showSource(usedFm);
+  if (FM_KEY) render(out);
   if (!out.length) render([]);
   if (!out.length && failed) status('음악 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', true);
   else if (failed) status('일부 정보를 불러오지 못해서 빠진 노래가 있을 수 있어요.', true);
@@ -532,20 +698,22 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   const info = only ? await artistInfo(byArtist.name).catch(() => null) : null;
   if (id !== runId) return;
   const artist = only ? { name: byArtist.name, photo: info?.photo || '' } : null;
-  const others = byArtist.all ? dress(rank(byArtist.all, it, null, 0)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
   // 제목 검색이면 그 가수의 다른 인기곡을 아래에 이어 보여준다.
   const mine = !only && out.length > 0 && isMain(out[0]);
   let extra = mine ? { name: byArtist.name, rows: others } : null;
   const pics = render(out, artist, extra);
   if (!only && out.length && !mine) {
-    extra = await otherSongs(out).then(e => e && { name: e.name, rows: rank(e.rows, it, null, 0) }).catch(() => null);
+    const lead = leadOf(out[0].artist);
+    extra = await (usedFm
+      ? fmArtist([lead]).then(gs => ({ name: lead, rows: gs.filter(g => g.plays >= FM_MIN && !out.some(o => titleKeys(o.title).some(k => g.keys.has(k)))).slice(0, MAX_ROWS).map(g => fmRow(g, lead, [])) }))
+      : otherSongs(out).then(e => e && { name: e.name, rows: rank(e.rows, it, null, 0) })).catch(() => null);
     if (id !== runId) return;
     renderExtra(extra);
   }
   const more = await relatedItems(q, only, out, byArtist, extra ? [] : others).catch(() => []);
   if (id !== runId) return;
   const shown = showRelated(more);
-  if (!out.length || failed || mbSkipped === id) return;
+  if (!out.length || failed || mbSkipped === id || (FM_KEY && !usedFm)) return;
   await Promise.all([pics, shown]);
   writeCache(key, { rows: out, artist, extra, more });
 }
@@ -591,8 +759,8 @@ function itemText(x) {
 function showRelated(items) {
   if (!items?.length) return;
   const waits = [];
-  $('chips').replaceChildren(...items.map(x => {
-    const b = el('button', 'chip'), face = itemFace(x);
+  $('chips').replaceChildren(...items.map((x, i) => {
+    const b = el('button', 'chip'), face = itemFace(x); enter(b, i);
     waits.push(face.ready.then(u => { if (x.song) x.song.art = u; }));
     b.type = 'button'; b.append(face, itemText(x)); b.onclick = () => go(x.q, x.song?.id ? x.song : undefined);
     return b;
