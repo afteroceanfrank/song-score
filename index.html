@@ -14,13 +14,13 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
   --r-s: 12px; --r-m: 16px; --r-l: 20px;
   --bg: #ffffff; --surface: #f2f4f6; --press: #e5e8eb; --text: #191f28; --sub: #5c6673;
-  --accent: #1b64da; --button: #2272eb; --on-button: #ffffff; --error: #c92a37;
+  --accent: #1b64da; --button: #2272eb; --on-button: #ffffff; --error: #c92a37; --like: #e0364a;
   --shadow: 0 8px 28px rgb(0 23 51 / .14);
   --art: 52px; --tap: 52px;
   --fast: 150ms; --slow: 250ms; --ease: cubic-bezier(.2, .8, .2, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #17171c; --surface: #26262e; --press: #34343e; --text: #f3f4f6; --sub: #a5adb8; --accent: #6ba8ff; --button: #2272eb; --error: #ff8a92; --shadow: 0 8px 28px rgb(0 0 0 / .5); }
+  :root { --bg: #17171c; --surface: #26262e; --press: #34343e; --text: #f3f4f6; --sub: #a5adb8; --accent: #6ba8ff; --button: #2272eb; --error: #ff8a92; --like: #ff6b7a; --shadow: 0 8px 28px rgb(0 0 0 / .5); }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
@@ -76,8 +76,8 @@ li:nth-child(-n+3) .rank, li:nth-child(-n+3) .score b { color: var(--accent); }
 .option:active { background: var(--press); transform: scale(.98); }
 .option:hover .face, .option[aria-selected="true"] .face { background: var(--press); }
 /* 토스처럼 내용이 바뀌는 곳은 선 대신 두꺼운 회색 띠로 나눈다. */
-#related, #extra { margin-top: var(--s6); padding-top: var(--s8); position: relative; }
-#related::before, #extra::before { content: ""; position: absolute; top: 0; left: calc(var(--s5) * -1); right: calc(var(--s5) * -1); height: var(--s3); background: var(--surface); }
+#related, #extra, #famous { margin-top: var(--s6); padding-top: var(--s8); position: relative; }
+#related::before, #extra::before, #famous::before { content: ""; position: absolute; top: 0; left: calc(var(--s5) * -1); right: calc(var(--s5) * -1); height: var(--s3); background: var(--surface); }
 .wide { width: 100%; margin-top: var(--s3); background: var(--surface); color: var(--text); }
 h2 { font-size: var(--fs-xl); font-weight: 700; line-height: 1.4; margin: 0 0 var(--s3); }
 #chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: var(--s2); }
@@ -90,12 +90,41 @@ footer p { margin: 0 0 var(--s1); }
 footer a { color: inherit; }
 [hidden] { display: none !important; }
 
+/* 홈 */
+#toHome { min-height: 0; padding: 0; background: none; color: inherit; font-size: inherit; line-height: inherit; border-radius: var(--s1); }
+#status:empty { display: none; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); }
+.head h2 { margin: 0; }
+.text { min-height: 44px; padding: 0 var(--s2); margin-right: calc(var(--s2) * -1); background: none; color: var(--accent); font-size: var(--fs-m); }
+#pause { margin: 0 0 0 calc(var(--s2) * -1); color: var(--sub); }
+#recs li { gap: 0; padding: var(--s1) 0; }
+.open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; background: none; color: inherit; text-align: left; }
+.open .art { width: 60px; height: 60px; border-radius: var(--r-m); }
+.open .artist, .why { font-weight: 400; }
+.why { color: var(--accent); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.num { font-size: var(--fs-xl); font-variant-numeric: tabular-nums; padding-right: var(--s1); }
+.icon { flex: none; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; background: none; color: var(--sub); border-radius: 50%; }
+.icon:last-child { margin-right: calc(var(--s3) * -1); }
+.icon svg { fill: none; }
+.icon[aria-pressed="true"] { color: var(--like); }
+.icon[aria-pressed="true"] svg { fill: currentColor; }
+.icon.pop svg { animation: pop 400ms var(--ease); }
+#kinds { display: flex; gap: var(--s2); margin-bottom: var(--s2); }
+#kinds button { min-height: 44px; padding: 0 var(--s4); border-radius: 999px; background: var(--surface); color: var(--sub); font-size: var(--fs-m); }
+#kinds button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.tap { cursor: pointer; border-radius: var(--r-m); transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+.tap:active { background: var(--surface); transform: scale(.98); }
+.tap .title { min-height: 0; padding: 0; background: none; color: inherit; border-radius: var(--s1); text-align: left; }
+.open img, .tap img { transform: scale(1.3); } /* 영상 위아래 검은 띠를 잘라낸다 */
+.leave { opacity: 0; transform: translateX(-24px); transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+
 /* 움직임: 처음 나타나는 것만 아래에서 살짝 올라온다. */
 .enter { animation: rise var(--slow) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
 .enter .art img, .enter .face img { animation: fade var(--slow) var(--ease); }
 .waiting li { animation: pulse 1.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 90ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes pop { 40% { transform: scale(1.35); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pulse { 50% { opacity: .45; } }
 @media (hover: hover) { .chip:hover, .wide:hover { background: var(--press); } }
@@ -105,7 +134,7 @@ footer a { color: inherit; }
 <body>
 <div class="wrap">
   <header>
-    <h1>노래 인기 점수</h1>
+    <h1><button id="toHome" type="button">노래 인기 점수</button></h1>
     <form id="form" role="search">
       <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" enterkeyhint="search" autocomplete="off" maxlength="100" aria-label="노래나 가수 검색" placeholder="노래나 가수 검색">
       <button type="submit">검색</button>
@@ -115,6 +144,17 @@ footer a { color: inherit; }
   <main>
     <p id="status" role="status">노래 제목을 검색하면 많이 들은 순서로 보여줘요.</p>
     <button id="retry" type="button" hidden>다시 시도</button>
+    <section id="home" hidden>
+      <div class="head"><h2>지금 이 노래 어때요?</h2><button id="again" class="text" type="button">새로 추천</button></div>
+      <ul id="recs"></ul>
+      <button id="pause" class="text" type="button"></button>
+      <section id="famous">
+        <h2>유명한 노래 100</h2>
+        <div id="kinds"><button type="button" data-kind="all">전체</button><button type="button" data-kind="kr">한국</button><button type="button" data-kind="pop">해외</button></div>
+        <ul id="topList"></ul>
+        <button id="topMore" class="wide" type="button" hidden>더 보기</button>
+      </section>
+    </section>
     <div id="artist" hidden></div>
     <ul id="list"></ul>
     <button id="more" class="wide" type="button" hidden>더 보기</button>
@@ -131,10 +171,12 @@ footer a { color: inherit; }
   <footer>
     <p>인기 점수는 많이 들을수록 높아요. 노래가 좋은지 매긴 평점은 아니에요.</p>
     <p id="source">ListenBrainz 이용자의 재생 수로 계산해서, 국내에서만 유명한 곡은 낮게 나올 수 있어요. 거의 재생되지 않은 곡은 숨겨요.</p>
+    <p>유명한 노래 100곡은 유튜브 공식 영상 조회수(2026년 12월 30일 기준)로 점수를 매겨요. 추천에 쓰는 취향은 이 기기에만 저장돼요.</p>
     <p>추천 검색어를 보여주려고 입력한 검색어를 구글(유튜브), 애플, Deezer에 보내요. 가수 사진은 Deezer에서 가져와요.</p>
   </footer>
 </div>
 <script src="key.js"></script>
+<script src="songs.js"></script>
 <script>
 'use strict';
 const FM_KEY = String(window.LASTFM_KEY || '').trim(); // 비어 있으면 ListenBrainz 점수를 쓴다.
@@ -144,7 +186,7 @@ const MAX_PLAYS = 4e6;    // 이 재생 수에서 10점. 로그 비율로 계산
 const MIN_PLAYS = 20;     // 이보다 적게 재생된 곡은 숨긴다.
 const MIN_SHARE = 0.003;  // 제목 검색에서는 1위 곡 재생 수의 0.3%가 안 되는 곡도 숨긴다.
 const MAX_ROWS = 150, PAGE = 30; // 최대 곡 수, 한 번에 보여줄 곡 수
-const CACHE_KEY = FM_KEY ? 'song-score-fm1' : 'song-score-v4', CACHE_MS = 864e5;
+const CACHE_KEY = FM_KEY ? 'song-score-fm2' : 'song-score-v5', CACHE_MS = 864e5;
 const $ = id => document.getElementById(id);
 const enc = encodeURIComponent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -567,14 +609,17 @@ function countUp(b, value) {
 }
 function enter(node, i) { node.classList.add('enter'); node.style.setProperty('--i', Math.min(i, 9)); }
 
+const rowScore = r => r.yt ?? scoreOf(r.plays, r.fm ? FM_MAX : MAX_PLAYS);
 function songRow(r, i, pics) {
   const li = el('li'), info = el('div', 'info'), score = el('div', 'score'), art = picture('art', r.title, artOf(r));
   pics.push(art.ready.then(u => { r.art = u; }));
-  info.append(el('div', 'title', r.title), el('div', 'artist', r.artist));
-  const num = el('b'), value = scoreOf(r.plays, r.fm ? FM_MAX : MAX_PLAYS), key = norm(r.title + r.artist);
+  const title = el(r.tap ? 'button' : 'div', 'title', r.title);
+  if (r.tap) { title.type = 'button'; li.classList.add('tap'); li.onclick = () => openTop(r.top); }
+  info.append(title, el('div', 'artist', r.artist));
+  const num = el('b'), value = rowScore(r), key = norm(r.title + r.artist);
   if (seenRows.has(key)) num.textContent = value.toFixed(1);
   else { seenRows.add(key); enter(li, i % PAGE); countUp(num, value); }
-  score.append(num, el('span', '', r.plays.toLocaleString('ko-KR') + '회 재생'));
+  score.append(num, el('span', '', r.yt != null ? '유튜브 ' + views(r.plays) : r.plays.toLocaleString('ko-KR') + '회 재생'));
   li.append(el('div', 'rank', i + 1), art, info, score);
   return li;
 }
@@ -636,6 +681,7 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   const id = ++runId, terms = words(q), key = terms.join(' ');
   closeSuggest(); $('related').hidden = true; seenRows = new Set();
   if (terms.length) document.body.classList.add('searched');
+  $('home').hidden = true;
   if (!terms.length) { render([]); return status('검색할 노래나 가수를 입력해 주세요.'); }
   const done = n => asked ? `'${asked}' 결과가 없어서 '${q}' 결과를 보여줘요. 인기순 ${n}곡` : `인기순 ${n}곡`;
   const hit = readCache()[key];
@@ -663,7 +709,7 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
     const all = [...titles, ...byArtist.songs], mine = byArtist.named ? all.filter(s => isMain(s) || s === known) : [];
     return mine.length ? mine : all;
   };
-  const rows = () => dress(rank(pool(), it, known?.id, onlyArtist() ? 0 : MIN_SHARE));
+  const rows = () => withTop(dress(rank(pool(), it, known?.id, onlyArtist() ? 0 : MIN_SHARE)), q, onlyArtist() ? byArtist.names : null);
   // 실패하면 찾은 노래를 먼저 보여주면서 두 번까지 알아서 다시 시도한다.
   const job = async (run, set) => {
     for (let i = 0; i < 3 && id === runId; i++) {
@@ -681,12 +727,12 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   const only = onlyArtist() && out.length > 0;
   // 결과가 없으면 뒤 단어를 하나씩 빼고 다시 찾는다. (퀸 보헤미안 랩소디 → 퀸 보헤미안 → 퀸)
   if (!out.length && !failed && terms.length > 1) return search(terms.slice(0, -1).join(' '), undefined, asked || q);
-  let others = byArtist.all ? dress(rank(byArtist.all, it, null, 0)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
+  let others = byArtist.all ? withTop(dress(rank(byArtist.all, it, null, 0)), '').filter(s => !out.some(o => bare(o.title) === bare(s.title))) : [];
   if (FM_KEY && out.length) {
     const v = await fmRows(out, only, byArtist, terms, others, isMain, it).catch(e => { console.warn(e); return null; });
     if (id !== runId) return;
     // Last.fm이 안 되면 두 점수를 섞지 않고 전부 ListenBrainz 점수로 보여준다.
-    if (v?.out.length) { out = dress(v.out); others = dress(v.others); usedFm = true; }
+    if (v?.out.length) { out = withTop(dress(v.out), q, only ? byArtist.names : null); others = withTop(dress(v.others), ''); usedFm = true; }
   }
   showSource(usedFm);
   if (FM_KEY) render(out);
@@ -695,18 +741,20 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
   else if (failed) status('일부 정보를 불러오지 못해서 빠진 노래가 있을 수 있어요.', true);
   else if (!out.length) status(`'${asked || q}' 검색 결과가 없어요. 가수 이름과 제목을 같이 넣어보세요.`);
   else status(done(out.length));
+  const star = out.length && findTop(out[0].title, out[0].artist);
+  if (star) learn(star, 'search');
   const info = only ? await artistInfo(byArtist.name).catch(() => null) : null;
   if (id !== runId) return;
   const artist = only ? { name: byArtist.name, photo: info?.photo || '' } : null;
   // 제목 검색이면 그 가수의 다른 인기곡을 아래에 이어 보여준다.
-  const mine = !only && out.length > 0 && isMain(out[0]);
+  const mine = !only && out.length > 0 && (isMain(out[0]) || (out[0].top && isMain({ artist: out[0].top.e })));
   let extra = mine ? { name: byArtist.name, rows: others } : null;
   const pics = render(out, artist, extra);
   if (!only && out.length && !mine) {
     const lead = leadOf(out[0].artist);
     extra = await (usedFm
       ? fmArtist([lead]).then(gs => ({ name: lead, rows: gs.filter(g => g.plays >= FM_MIN && !out.some(o => titleKeys(o.title).some(k => g.keys.has(k)))).slice(0, MAX_ROWS).map(g => fmRow(g, lead, [])) }))
-      : otherSongs(out).then(e => e && { name: e.name, rows: rank(e.rows, it, null, 0) })).catch(() => null);
+      : otherSongs(out).then(e => e && { name: e.name, rows: withTop(rank(e.rows, it, null, 0), '') })).catch(() => null);
     if (id !== runId) return;
     renderExtra(extra);
   }
@@ -720,7 +768,9 @@ async function search(q, known, asked) { // known: 연관 검색어에서 고른
 
 // 1위 곡을 부른 가수의 다른 곡
 async function otherSongs(out) {
-  const a = (await metadata([out[0].id]))[out[0].id]?.artist?.artists?.[0];
+  const id = (out.find(s => s.id) || {}).id;
+  if (!id) return null;
+  const a = (await metadata([id]))[id]?.artist?.artists?.[0];
   if (!a) return null;
   return { name: a.name, rows: (await catalog(a.artist_mbid)).filter(s => !out.some(o => bare(o.title) === bare(s.title))) };
 }
@@ -783,7 +833,9 @@ function suggest(q) {
 }
 
 let last = [''], pickedAt = 0;
-function go(q, known) {
+function go(q, known, back) {
+  if (!q) return showHome();
+  if (!back && history.state?.q !== q) history.pushState({ q }, '');
   // 한글 입력 중이면 blur 때 조합이 끝나며 input이 한 번 더 온다. 먼저 blur하고 값을 넣고, 그 input은 무시한다.
   pickedAt = Date.now(); last = [q, known];
   $('q').blur(); $('q').value = q;
@@ -888,6 +940,153 @@ $('q').addEventListener('keydown', e => {
 });
 $('form').addEventListener('submit', e => { e.preventDefault(); go($('q').value.trim()); });
 $('retry').addEventListener('click', () => search(...last));
+
+// ---- 홈: 유명한 노래 100곡과 추천 ----
+const TOP = window.TOP_SONGS || [];
+const topKeys = x => [x.t, x.alt].filter(Boolean).map(bare);
+const topArtists = x => [x.a, x.e].map(norm);
+const views = n => n >= 1e8 ? (n / 1e8).toFixed(1) + '억 회' : Math.round(n / 1e4).toLocaleString('ko-KR') + '만 회';
+const thumb = x => `https://i.ytimg.com/vi/${x.v}/mqdefault.jpg`;
+const toRow = x => ({ title: x.t, artist: x.a, plays: x.n, yt: x.s, art: thumb(x), top: x });
+const topQuery = x => `${x.t} ${x.a}`;
+function findTop(title, artist) {
+  const keys = titleKeys(title), who = [norm(leadOf(artist)), ...artistParts(artist)];
+  return TOP.find(x => topKeys(x).some(k => keys.includes(k)) && topArtists(x).some(a => who.includes(a)));
+}
+// 유명한 100곡은 어디서 보든 같은 유튜브 점수를 보여준다. 검색 결과에 없으면 넣어 준다.
+function withTop(rows, q, names) {
+  const used = new Set();
+  const out = rows.map(r => {
+    const x = findTop(r.title, r.artist);
+    if (!x || used.has(x)) return r;
+    used.add(x); return { ...r, plays: x.n, yt: x.s };
+  });
+  const asked = TOP.find(x => [x.a, x.e].some(a => norm(q) === norm(x.t + a) || norm(q) === norm(a + x.t)));
+  for (const x of TOP) if (!used.has(x) && (x === asked || (names && topArtists(x).some(a => names.includes(a))))) out.push(toRow(x));
+  return out.sort((a, b) => rowScore(b) - rowScore(a));
+}
+
+// 취향은 이 기기에만 저장한다. 행동마다 무게가 다르고, 2주가 지나면 영향이 절반이 된다.
+const TASTE_KEY = 'song-score-taste', HALF = 14 * 864e5;
+const WEIGHT = { like: 3, tap: 1, search: 1.2, no: -3 };
+let taste = (() => { try { return JSON.parse(localStorage.getItem(TASTE_KEY)) || []; } catch { return []; } })();
+function learn(x, how) {
+  if (how === 'like' || how === 'no') taste = taste.filter(e => !(e.v === x.v && (e.how === 'like' || e.how === 'no')));
+  taste = [...taste, { v: x.v, how, t: Date.now() }].slice(-200);
+  try { localStorage.setItem(TASTE_KEY, JSON.stringify(taste)); } catch {}
+}
+function unlearn(x) {
+  taste = taste.filter(e => !(e.v === x.v && e.how === 'like'));
+  try { localStorage.setItem(TASTE_KEY, JSON.stringify(taste)); } catch {}
+}
+const liked = x => taste.some(e => e.v === x.v && e.how === 'like');
+const byVideo = new Map(TOP.map(x => [x.v, x]));
+// 노래의 특징: 가수, 장르, 분위기, 시대, 국내/해외
+const traits = x => [['a', x.a, 1], ['m', x.m, .8], ['g', x.g, .6], ['y', Math.floor(x.y / 5), .4], ['k', x.k, .3]];
+const alike = (x, z) => { const b = new Map(traits(z).map(t => [t[0], t[1]])); let s = 0; for (const [k, v, w] of traits(x)) if (b.get(k) === v) s += w; return s / 3.1; };
+
+// 시간대에 어울리는 분위기
+function moodNow() {
+  const h = new Date().getHours();
+  return h < 6 ? ['감성', '이별'] : h < 11 ? ['힐링', '설렘'] : h < 18 ? ['신남', '설렘'] : h < 22 ? ['신남', '강렬'] : ['감성', '힐링'];
+}
+let shownAt = new Map(), turn = 0;
+// 점수 = 취향 + 인기 + 시간대 + 새로움 + 우연. 이미 고른 곡과 비슷하면 깎아서 골고루 나오게 한다.
+function recommend(count, keep = []) {
+  const now = Date.now(), profile = new Map(), about = new Map();
+  for (const e of taste) {
+    const z = byVideo.get(e.v); if (!z) continue;
+    const w = WEIGHT[e.how] * 2 ** (-(now - e.t) / HALF);
+    for (const [k, v, tw] of traits(z)) {
+      const key = k + v; profile.set(key, (profile.get(key) || 0) + w * tw);
+      if (w > 0 && (k === 'a' || !about.has(key))) about.set(key, z);
+    }
+  }
+  const size = Math.max(1, ...[...profile.values()].map(Math.abs)), mood = moodNow();
+  const banned = new Set(taste.filter(e => e.how === 'no').map(e => e.v));
+  const scored = TOP.filter(x => !banned.has(x.v) && !keep.includes(x)).map(x => {
+    let like = 0, top = null;
+    for (const [k, v] of traits(x)) { const p = (profile.get(k + v) || 0) / size; like += p; if (p > 0 && 'amg'.includes(k) && (!top || p > top.p)) top = { p, k, v }; }
+    const seen = shownAt.get(x.v), fresh = seen == null ? 1.2 : Math.min(1.2, (turn - seen) / 30); // 최근에 보여준 곡은 뒤로
+    const luck = -Math.log(-Math.log(Math.random() * .998 + .001)) * .35;
+    const known = liked(x) ? -.8 : 0; // 이미 좋아하는 곡보다 비슷한 새 곡을 먼저
+    return { x, top, about: top && about.get(top.k + top.v), mood: mood.includes(x.m), like, s: like * .9 + known + (x.s - 7) * .3 + (mood.includes(x.m) ? .35 : 0) + fresh + luck };
+  });
+  const picked = [];
+  while (picked.length < count && scored.length) {
+    const wild = (keep.length + picked.length) % 5 === 4 && (keep.length ? Math.random() < .2 : true); // 다섯 곡 중 한 곡은 취향과 상관없이
+    const others = [...keep, ...picked.map(p => p.x)];
+    const val = c => c.s - (wild ? c.like * .9 : 0) - 1.6 * Math.max(0, ...others.map(o => alike(c.x, o)));
+    const best = scored.reduce((a, b) => val(b) > val(a) ? b : a);
+    scored.splice(scored.indexOf(best), 1); picked.push(best); shownAt.set(best.x.v, turn++);
+  }
+  return picked;
+}
+function reasonOf({ x, top, about, mood }) {
+  if (top?.k === 'a' && about) return about === x ? '전에 관심 있던 노래' : `${x.a} 좋아해서`;
+  if (top && top.p > .25 && about && about !== x) return top.k === 'm' ? `${MOOD[x.m]} 좋아해서` : `${x.g} 취향이라서`;
+  if (mood) return `지금 딱 ${MOOD[x.m]}`;
+  return x.n >= 1e9 ? '유튜브 10억 회 넘은 곡' : `${x.y}년 인기곡`;
+}
+const MOOD = { 힐링: '편안한 노래', 감성: '감성적인 노래', 설렘: '설레는 노래', 신남: '신나는 노래', 강렬: '강렬한 노래', 이별: '이별 노래' };
+
+const HEART = '<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg>';
+const SHOW = 5, EVERY = 8000;
+let recs = [], slot = 0, paused = false, touched = 0, homeKind = 'all';
+function recCard(p, i) {
+  const x = p.x, li = el('li'), open = el('button', 'open'), info = el('div', 'info'), num = el('b', 'num', x.s.toFixed(1));
+  open.type = 'button'; open.onclick = () => openTop(x);
+  info.append(el('div', 'line', x.t), el('div', 'artist', x.a), el('div', 'why', reasonOf(p)));
+  open.append(picture('art', x.t, thumb(x)), info, num);
+  const like = el('button', 'icon'), no = el('button', 'icon');
+  like.type = no.type = 'button'; like.innerHTML = HEART; no.innerHTML = CROSS;
+  const mark = () => { like.setAttribute('aria-pressed', liked(x)); like.setAttribute('aria-label', `${x.t} 좋아요`); };
+  mark(); no.setAttribute('aria-label', `${x.t} 그만 추천`);
+  like.onclick = () => { liked(x) ? unlearn(x) : learn(x, 'like'); mark(); if (liked(x)) { like.classList.add('pop'); setTimeout(() => like.classList.remove('pop'), 400); } };
+  no.onclick = () => { learn(x, 'no'); swap(recs.findIndex(r => r.x === x)); };
+  li.append(open, like, no); enter(li, i);
+  return li;
+}
+function drawRecs() {
+  recs = recommend(SHOW); slot = 0;
+  $('recs').replaceChildren(...recs.map(recCard));
+}
+function swap(i) {
+  if (i < 0) return;
+  const old = $('recs').children[i], next = recommend(1, recs.map(r => r.x))[0];
+  if (!old || !next) return;
+  recs[i] = next; old.classList.add('leave');
+  setTimeout(() => { if (old.isConnected) old.replaceWith(recCard(next, 0)); }, still.matches ? 0 : 200);
+}
+// 8초마다 한 곡씩 바꾼다. 누르거나 보고 있는 중, 다른 화면일 때는 쉰다.
+setInterval(() => {
+  if (paused || document.hidden || $('home').hidden || Date.now() - touched < 4000 || $('recs').matches(':hover, :focus-within')) return;
+  swap(slot); slot = (slot + 1) % SHOW;
+}, EVERY);
+$('recs').addEventListener('pointerdown', () => { touched = Date.now(); });
+const showPaused = () => { $('pause').textContent = paused ? '자동으로 바꾸기' : '멈추기'; };
+$('pause').onclick = () => { paused = !paused; showPaused(); };
+$('again').onclick = drawRecs;
+
+function openTop(x) { learn(x, 'tap'); go(topQuery(x)); }
+function drawTop() {
+  seenRows = new Set();
+  const rows = TOP.filter(x => homeKind === 'all' || (homeKind === 'kr') === !!x.k).map(toRow);
+  fillList($('topList'), $('topMore'), rows.map(r => ({ ...r, tap: true })));
+  $('kinds').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === homeKind));
+}
+$('kinds').onclick = e => { const k = e.target.dataset?.kind; if (k && k !== homeKind) { homeKind = k; drawTop(); } };
+function showHome() {
+  runId++; closeSuggest(); $('q').value = ''; render([]); status('');
+  document.body.classList.remove('searched'); $('related').hidden = true;
+  $('home').hidden = !TOP.length;
+  if (TOP.length) { drawRecs(); drawTop(); } else status('노래 제목을 검색하면 많이 들은 순서로 보여줘요.');
+}
+// 뒤로 가기로 홈이나 앞 검색으로 돌아간다.
+addEventListener('popstate', e => { const q = e.state?.q; if (q) go(q, undefined, true); else { showHome(); scrollTo(0, 0); } });
+$('toHome').onclick = () => { if (!$('home').hidden) return scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' }); history.pushState({}, ''); showHome(); scrollTo(0, 0); };
+showPaused(); showHome();
 </script>
 </body>
 </html>
